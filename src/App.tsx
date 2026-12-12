@@ -5,6 +5,7 @@ import { Stage } from './ui/Stage'
 import { Teacher } from './ui/Teacher'
 import { PathStrip } from './ui/PathStrip'
 import { GuideOverlay } from './ui/GuideOverlay'
+import { Embers } from './ui/Embers'
 
 export function App() {
   useStore('ui')
@@ -22,7 +23,21 @@ export function App() {
       if (e.key === 'ArrowRight' && store.run?.st.complete) store.nextStep()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Your pointer carries a soft candle light across the glass.
+    let raf = 0
+    const root = document.documentElement
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        root.style.setProperty('--mx', e.clientX + 'px')
+        root.style.setProperty('--my', e.clientY + 'px')
+      })
+    }
+    window.addEventListener('pointermove', onMove)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointermove', onMove)
+    }
   }, [])
 
   // The room is lit by your pocket: green when your $100 has grown, rose when it shrank.
@@ -33,6 +48,7 @@ export function App() {
   return (
     <div className={`app mode-${store.ui.mode}`} style={{ ['--glow' as string]: glow, ['--glow-a' as string]: strength }}>
       <div className="ambient" aria-hidden />
+      <Embers />
       <Header />
       <main className="main">
         <Stage />

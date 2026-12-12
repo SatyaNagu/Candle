@@ -76,7 +76,8 @@ export function Header() {
           </span>
         </button>
       </div>
-      <div className="mode-switch" role="tablist" aria-label="Learn or trade">
+      <div className="mode-switch" role="tablist" aria-label="Learn or trade" data-mode={store.ui.mode}>
+        <i className="mode-pill" aria-hidden />
         <button role="tab" aria-selected={store.ui.mode === 'learn'} data-guide="mode-learn" className={store.ui.mode === 'learn' ? 'on' : ''} onClick={() => store.setMode('learn')}>
           <span aria-hidden>📖</span> Learn
         </button>

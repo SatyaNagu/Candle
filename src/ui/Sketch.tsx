@@ -357,11 +357,12 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ),
 }
 
-export function Sketch({ id }: { id: string }) {
+/** `draw` makes the picture appear as if Wick is drawing it, line by line. */
+export function Sketch({ id, draw = false }: { id: string; draw?: boolean }) {
   const s = SKETCHES[id]
   if (!s) return null
   return (
-    <svg className="sketch" viewBox="0 0 220 104" role="img" aria-label="Wick’s drawing">
+    <svg className={`sketch ${draw ? 'draw' : ''}`} viewBox="0 0 220 104" role="img" aria-label="Wick’s drawing">
       {s()}
     </svg>
   )

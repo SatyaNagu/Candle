@@ -5,7 +5,8 @@ import { ASSET } from './assets'
 import { LESSONS, lessonById, SECTIONS, nextLesson, sectionIndex } from '../lessons'
 import type { Guide, Mission, Step, Tool } from '../lessons/types'
 import { sfx, setMuted } from '../fx/sound'
-import { speak, hush } from '../fx/voice'
+import { fx } from '../fx/embers'
+import { speak, hush, setVoice, onSpeaking } from '../fx/voice'
 import { coachTrade, coachNews, coachDividend, coachReject, coachOrder, coachUnlock } from '../brain/coach'
 import { answer as brainAnswer, type Reply } from '../brain/ask'
 import { CONCEPT } from '../brain/concepts'
@@ -103,6 +104,8 @@ class Store {
   coach: CoachNote | null = null
   mood: Mood = 'idle'
   moodAt = 0
+  /** True while Wick is reading aloud (drives the lip-sync). */
+  speaking = false
   run: { id: string; steps: RunStep[]; i: number; st: StepState; detoured: boolean } | null = null
   mission: MissionState | null = null
   test: TestRun | null = null
@@ -124,6 +127,7 @@ class Store {
     planStop: null as number | null,
     planTarget: null as number | null,
     planRisk: 2,
+    voiceName: null as string | null,
     zoom: 64,
   }
   ver = { ui: 0, market: 0 }
@@ -141,6 +145,11 @@ class Store {
     this.load()
     this.wire()
     setMuted(!this.ui.sound)
+    setVoice(this.ui.voiceName)
+    onSpeaking((on) => {
+      this.speaking = on
+      this.emit()
+    })
     if (!this.lessons[LESSONS[0].id]) this.openLesson(LESSONS[0].id, false)
     else this.ui.panel = 'home'
   }
@@ -223,6 +232,7 @@ class Store {
   private onTrade(t: Trade) {
     if (t.side === 'buy') sfx('buy')
     else sfx(t.pnl && t.pnl > 0 ? 'profit' : t.pnl && t.pnl < -0.005 ? 'loss' : 'sell')
+    later(() => fx(t.side === 'buy' ? 'buy' : (t.pnl ?? 0) > 0 ? 'profit' : 'buy'))
     coachTrade(this, t)
   }
 
@@ -260,7 +270,7 @@ class Store {
   save() {
     if (this.resetting) return
     this.dirty = false
-    const { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk } = this.ui
+    const { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk, voiceName } = this.ui
     const data = {
       v: 1,
       market: this.market.toJSON(),
@@ -270,7 +280,7 @@ class Store {
       said: [...this.said],
       weak: this.weak,
       chat: this.chat.slice(-30),
-      ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk },
+      ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk, voiceName },
     }
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(data))
@@ -414,8 +424,17 @@ class Store {
     this.emit()
   }
 
-  readAloud(text: string) {
-    if (this.ui.voice) speak(text)
+  readAloud(text: string, excited = false) {
+    if (this.ui.voice) speak(text, { excited })
+  }
+
+  /** Pick one of the browser's voices for Wick and let it say hello. */
+  chooseVoice(name: string) {
+    this.ui.voiceName = name
+    setVoice(name)
+    this.ui.voice = true
+    speak('Hi! I’m Wick. This is how I sound now. Shall we learn some trading?', { excited: true })
+    this.emit()
   }
 
   toggleSound() {
@@ -771,6 +790,7 @@ class Store {
       run.st.complete = true
       this.score(run.st.attempts === 0 ? 1 : run.st.attempts === 1 ? 0.6 : 0.4)
       sfx('correct')
+      later(() => fx('correct'))
       this.setMood(run.st.attempts === 0 ? 'excited' : 'happy')
       if (run.st.attempts === 0 && run.st.hints < 2) {
         if (rs.detour) {
@@ -779,7 +799,7 @@ class Store {
           if (run.id === REVIEW_ID && w) delete this.weak[rs.detour]
         } else this.proved(step.concept)
       }
-      this.readAloud('Yes! ' + step.why)
+      this.readAloud('Yes! ' + step.why, true)
     } else {
       if (run.st.attempts === 0) this.miss(step.concept, run.id === REVIEW_ID ? this.currentChapter() : sectionIndex(run.id))
       run.st.attempts++
@@ -796,6 +816,7 @@ class Store {
     run.st.complete = true
     this.score(1)
     sfx('correct')
+    later(() => fx('correct'))
     this.setMood('excited')
     this.emit()
   }
@@ -842,6 +863,7 @@ class Store {
     fn(t)
     if (t.task && t.ts.done) {
       const ok = t.ts.earned >= 1
+      if (ok) later(() => fx('correct'))
       sfx(ok ? 'correct' : 'wrong')
       this.setMood(ok ? 'excited' : 'worried')
     }
@@ -857,6 +879,7 @@ class Store {
     this.score(t.score)
     this.setMood(t.score >= 0.8 ? 'proud' : t.score >= 0.5 ? 'happy' : 'worried')
     sfx(t.score >= 0.6 ? 'profit' : 'step')
+    if (t.score >= 0.5) later(() => fx('test'), 200)
   }
 
   private finishLesson() {
@@ -900,8 +923,9 @@ class Store {
     this.ui.mode = 'learn'
     this.ui.panel = 'home'
     sfx('light')
+    later(() => fx('lit', lesson.id), 220)
     this.setMood('proud')
-    if (unlocked.length) window.setTimeout(() => coachUnlock(this, unlocked), 1400)
+    if (unlocked.length) window.setTimeout(() => (coachUnlock(this, unlocked), fx('unlock')), 1400)
     this.save()
     this.emit()
   }
@@ -981,6 +1005,7 @@ class Store {
       this.score(1)
       window.setTimeout(() => {
         sfx('correct')
+        fx('mission')
         this.setMood('excited')
       }, 350)
     }
@@ -1013,10 +1038,15 @@ class Store {
   }
 }
 
+/** Run after React has drawn the change, so celebrations find their spot on screen. */
+function later(fn: () => void, ms = 40) {
+  window.setTimeout(fn, ms)
+}
+
 /** For hint 2 on a multiple-choice question: cross out about half of the wrong answers. */
 function halfWrong(n: number, answer: number): number[] {
   const wrong = [...Array(n).keys()].filter((i) => i !== answer)
-  return wrong.slice(0, Math.max(1, Math.ceil(wrong.length / 2)) + (wrong.length > 2 ? 0 : -0))
+  return wrong.slice(0, Math.max(1, Math.ceil(wrong.length / 2)))
 }
 
 export const store = new Store()

@@ -19,7 +19,7 @@ npm run dev      # opens Candle in your browser at http://localhost:5181
 
 - **Learn** (where Candle opens) is calm and beginner-friendly: your journey through the 8 chapters with one clear next step, big friendly pictures for each idea, Wick's interactive lesson boards, simple single-purpose charts, and the chapter tests.
 - **Trade** is the practice room: a live market (4 made-up companies + Bitcoin, Ethereum, Solana and a meme coin, all with pretend prices) where you trade your $100. Time runs from paused to a week per second. Stocks keep real market hours, crypto never sleeps, and news, earnings, dividends and price gaps happen on their own. When a lesson has a mission, the Trade tab shows a green dot and you go in when you're ready.
-- **Wick** — teaches each lesson step by step in simple words (with a “grown-up words” toggle), reads aloud if you want, answers questions offline (“what is a spread?”, “how am I doing?”) and comments on your trades as you make them.
+- **Wick** — teaches each lesson step by step in simple words (with a “grown-up words” toggle), reads aloud with the best voice your browser has (pick one from the voice menu; Microsoft Edge offers lifelike neural voices like Ava and Andrew, other browsers may only have basic ones), with lively pacing and a lip-synced face, answers questions offline (“what is a spread?”, “how am I doing?”) and comments on your trades as you make them.
 - **Your chart** — the path along the bottom. Every lesson is a candle that fills as you master it; each chapter sits a step higher, so a finished course looks like an uptrend. The logo’s “l” is a candle that fills with your total mastery %.
 
 **8 chapters · 56 lessons**
@@ -75,5 +75,7 @@ src/
   ui/        header, stage, chart renderer, teacher panel, path, hint overlay, Wick
   fx/        sounds made in code, read-aloud voice
 ```
+
+The look: a candle-lit room — warm embers drift up behind everything (more as you learn), your pointer carries a soft light across the glass, every finished lesson burns as a little flame on your chart, Wick stands on a candle that grows taller with what you know, and celebrations burst into embers.
 
 Built with React 19, TypeScript and Vite. Progress is saved in your browser’s local storage.

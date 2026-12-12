@@ -81,6 +81,25 @@ export function ChartCanvas(props: ChartProps) {
   const [pills, setPills] = useState<Record<string, number>>({})
   const drag = useRef<{ id: string; pointer: number } | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
+  // A ring ripples out from the price tip each time a new candle begins.
+  const [ripple, setRipple] = useState(0)
+  const lastLen = useRef(props.candles.length)
+  useEffect(() => {
+    const n = props.candles.length
+    if (n > lastLen.current && props.live && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const t0 = performance.now()
+      let raf = 0
+      const tick = (now: number) => {
+        const p = (now - t0) / 900
+        setRipple(p >= 1 ? 0 : p)
+        if (p < 1) raf = requestAnimationFrame(tick)
+      }
+      raf = requestAnimationFrame(tick)
+      lastLen.current = n
+      return () => cancelAnimationFrame(raf)
+    }
+    lastLen.current = n
+  }, [props.candles.length, props.live])
 
   useEffect(() => {
     const el = wrap.current!
@@ -106,7 +125,7 @@ export function ChartCanvas(props: ChartProps) {
     const ctx = cv.getContext('2d')!
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, size.w, size.h)
-    const g = draw(ctx, size.w, size.h, props, closes, maLines, rsiLine, hover)
+    const g = draw(ctx, size.w, size.h, props, closes, maLines, rsiLine, hover, ripple)
     geom.current = g
     if (!g) return
     const next: Record<string, number> = {}
@@ -268,6 +287,7 @@ function draw(
   maLines: (number | null)[][],
   rsiLine: (number | null)[] | null,
   hover: number | null,
+  ripple = 0,
 ): Geom | null {
   const all = p.candles
   if (!all.length) return null
@@ -424,9 +444,12 @@ function draw(
       else ctx.lineTo(xx, yy)
     }
     ctx.strokeStyle = col
-    ctx.lineWidth = 2.2
+    ctx.lineWidth = 2.4
     ctx.lineJoin = 'round'
+    ctx.shadowColor = col
+    ctx.shadowBlur = 14
     ctx.stroke()
+    ctx.shadowBlur = 0
     ctx.lineTo(x(all.length - 1), bottom)
     ctx.lineTo(x(first), bottom)
     ctx.closePath()
@@ -550,6 +573,13 @@ function draw(
     ctx.beginPath()
     ctx.arc(tx, ty, 3.2, 0, Math.PI * 2)
     ctx.fill()
+    if (ripple > 0) {
+      ctx.strokeStyle = `rgba(255,210,122,${0.8 * (1 - ripple)})`
+      ctx.lineWidth = 2
+      ctx.beginPath()
+      ctx.arc(tx, ty, 4 + 26 * ripple, 0, Math.PI * 2)
+      ctx.stroke()
+    }
     ctx.strokeStyle = 'rgba(255,255,255,0.12)'
     ctx.setLineDash([2, 3])
     ctx.beginPath()

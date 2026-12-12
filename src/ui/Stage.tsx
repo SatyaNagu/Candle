@@ -72,7 +72,7 @@ function LessonCanvas() {
   return (
     <div className="canvas" key={run.id + run.i}>
       <div className="canvas-glow" aria-hidden />
-      <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={128} talking={store.mood !== 'idle' && store.mood !== 'worried'} />
+      <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={128} talking={store.speaking} />
       <span className="eyebrow">
         {review ? 'Review' : `${sectionOf(run.id).title} · step ${run.i + 1} of ${run.steps.length}`}
         {rs.detour && ' · a new way to see it'}
@@ -87,7 +87,7 @@ function LessonCanvas() {
           </div>
         </div>
       ) : sketch ? (
-        <Sketch id={sketch} />
+        <Sketch id={sketch} draw key={sketch + run.i} />
       ) : (
         <p className="canvas-quote">
           <Rich text={first} />
@@ -131,6 +131,54 @@ function Ring({ value, size = 64 }: { value: number; size?: number }) {
   )
 }
 
+/** Wick standing on your candle. The candle grows taller with everything you learn. */
+function HeroCandle({ mastery }: { mastery: number }) {
+  const h = 34 + 112 * Math.max(0, Math.min(1, mastery))
+  const top = 190 - h
+  return (
+    <div className="hero-candle" style={{ ['--wick-top' as string]: `${top - 78}px` }}>
+      <svg width="120" height="214" viewBox="0 0 120 214" aria-hidden>
+        <defs>
+          <linearGradient id="wax" x1="0" x2="1">
+            <stop offset="0" stopColor="#e9d9bd" />
+            <stop offset="0.45" stopColor="#fff4de" />
+            <stop offset="1" stopColor="#cdb491" />
+          </linearGradient>
+          <radialGradient id="pool" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor="#ffd27a" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <ellipse cx="60" cy={top + 2} rx="56" ry="18" fill="url(#pool)" />
+        <rect className="wax" x="33" y={top} width="54" height={h} rx="8" fill="url(#wax)" />
+        <path d={`M38 ${top + 6} q2 14 0 22 q-3 5 -5 0 q-1 -10 5 -22 z`} fill="#fff7e6" opacity="0.9" />
+        <path d={`M74 ${top + 4} q3 10 1 30 q-2 6 -5 0 q0 -14 4 -30 z`} fill="#f4e2c4" opacity="0.9" />
+        <ellipse cx="60" cy={top + 1} rx="27" ry="6" fill="#fff8ea" />
+        <ellipse cx="60" cy="196" rx="52" ry="11" fill="#2a2138" />
+        <ellipse cx="60" cy="192" rx="44" ry="8" fill="#3a2f4d" />
+      </svg>
+      <div className="hero-wick">
+        <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={78} talking={store.speaking} />
+      </div>
+    </div>
+  )
+}
+
+function tilt(e: React.PointerEvent<HTMLElement>) {
+  const el = e.currentTarget
+  const r = el.getBoundingClientRect()
+  const x = (e.clientX - r.left) / r.width
+  const y = (e.clientY - r.top) / r.height
+  el.style.setProperty('--rx', `${(0.5 - y) * 7}deg`)
+  el.style.setProperty('--ry', `${(x - 0.5) * 9}deg`)
+  el.style.setProperty('--gx', `${x * 100}%`)
+  el.style.setProperty('--gy', `${y * 100}%`)
+}
+function untilt(e: React.PointerEvent<HTMLElement>) {
+  e.currentTarget.style.setProperty('--rx', '0deg')
+  e.currentTarget.style.setProperty('--ry', '0deg')
+}
+
 /** Home: where you are in the course, and one clear next step. */
 function Journey() {
   const next = store.nextUp()
@@ -140,7 +188,7 @@ function Journey() {
     <div className="journey">
       <div className="journey-hero">
         <div className="canvas-glow" aria-hidden />
-        <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={112} />
+        <HeroCandle mastery={store.overall()} />
         <div className="jh-text">
           <span className="eyebrow">{first ? 'Welcome to Candle' : next ? `Chapter ${current + 1} · ${SECTIONS[current].title}` : 'Graduate 🎓'}</span>
           <h2>{next ? (first ? 'Let’s learn trading together' : next.title) : 'Every candle is lit!'}</h2>
@@ -158,7 +206,14 @@ function Journey() {
           const lit = s.lessons.filter((l) => store.lessons[l.id]?.done).length
           const open = s.lessons.find((l) => !store.lessons[l.id]?.done) ?? s.lessons[0]
           return (
-            <button key={s.id} className={`chapter ${i === current ? 'now' : ''} ${lit === s.lessons.length ? 'done' : ''}`} onClick={() => store.openLesson(open.id)}>
+            <button
+              key={s.id}
+              className={`chapter ${i === current ? 'now' : ''} ${lit === s.lessons.length ? 'done' : ''}`}
+              onClick={() => store.openLesson(open.id)}
+              onPointerMove={tilt}
+              onPointerLeave={untilt}
+              style={{ animationDelay: `${i * 45}ms` }}
+            >
               <div className="ch-ring">
                 <Ring value={m} />
                 <b className="num">{Math.round(m * 100)}%</b>

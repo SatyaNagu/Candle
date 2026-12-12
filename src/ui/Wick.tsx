@@ -59,7 +59,7 @@ export function Wick({ mood = 'idle', size = 64, talking = false }: { mood?: Moo
   const think = mood === 'thinking'
 
   return (
-    <svg ref={ref} className={`wick mood-${mood}`} width={size} height={size * 1.15} viewBox="0 0 100 115" aria-label={`Wick looks ${mood}`}>
+    <svg ref={ref} className={`wick mood-${mood} ${talking ? 'talking' : ''}`} width={size} height={size * 1.15} viewBox="0 0 100 115" aria-label={`Wick looks ${mood}`}>
       <defs>
         <radialGradient id={`${id}g`} cx="50%" cy="72%" r="62%">
           <stop offset="0%" stopColor={core} />
@@ -115,6 +115,24 @@ export function Wick({ mood = 'idle', size = 64, talking = false }: { mood?: Moo
         )}
       </g>
       <rect x="48.6" y="106" width="2.8" height="8" rx="1.4" fill="#3a2c48" />
+      {(mood === 'excited' || mood === 'proud') && (
+        <g className="sparkles" aria-hidden>
+          {[
+            [12, 34, 0],
+            [88, 26, 120],
+            [6, 78, 240],
+            [94, 70, 360],
+            [50, -2, 180],
+          ].map(([x, y, d], i) => (
+            <path
+              key={i}
+              d={`M${x} ${y - 5} L${x + 1.4} ${y - 1.4} L${x + 5} ${y} L${x + 1.4} ${y + 1.4} L${x} ${y + 5} L${x - 1.4} ${y + 1.4} L${x - 5} ${y} L${x - 1.4} ${y - 1.4} Z`}
+              fill="#ffe7a6"
+              style={{ animationDelay: `${d}ms`, transformOrigin: `${x}px ${y}px` }}
+            />
+          ))}
+        </g>
+      )}
     </svg>
   )
 }

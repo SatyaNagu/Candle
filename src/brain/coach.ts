@@ -121,6 +121,8 @@ export function coachTrade(s: Store, t: Trade) {
 }
 
 export function coachNews(s: Store, e: Extract<MarketEvent, { type: 'news' }>) {
+  // Market chatter belongs in the Trade room, not on the calm Learn screen.
+  if (s.ui.mode === 'learn') return
   const held = e.assets.some((id) => s.broker.holdings[id])
   const watching = e.assets.includes(s.ui.asset)
   if (!held && !watching) return
@@ -134,6 +136,7 @@ export function coachNews(s: Store, e: Extract<MarketEvent, { type: 'news' }>) {
 }
 
 export function coachDividend(s: Store, asset: string, amount: number) {
+  if (s.ui.mode === 'learn') return
   const a = ASSET[asset]
   if (s.said.has('dividend-first')) {
     if (quietFor(4000)) return

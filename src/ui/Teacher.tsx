@@ -4,7 +4,7 @@ import { lessonById, sectionOf, lessonNumber, LESSONS, SECTIONS } from '../lesso
 import { CONCEPT } from '../brain/concepts'
 import { Wick } from './Wick'
 import { Sketch } from './Sketch'
-import { canSpeak } from '../fx/voice'
+import { canSpeak, voiceList, currentVoiceInfo, onVoices } from '../fx/voice'
 import { usd, price as fmtPrice, dateOf } from '../engine/format'
 import { ASSET } from '../engine/assets'
 import { dayOf } from '../engine/market'
@@ -143,7 +143,7 @@ function LessonPanel() {
           </div>
         )}
         <Typed text={step.text} />
-        {detour?.sketch && <Sketch id={detour.sketch} />}
+        {detour?.sketch && <Sketch id={detour.sketch} draw />}
         {step.pro && (
           <div className={`pro ${pro ? 'open' : ''}`}>
             <button className="pro-toggle" onClick={() => setPro(!pro)}>
@@ -770,6 +770,73 @@ function JournalPanel() {
   )
 }
 
+/** Read aloud, plus a choice of the browser's voices (best ones first). */
+function VoiceControl() {
+  const [open, setOpen] = useState(false)
+  const [, force] = useState(0)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => onVoices(() => force((x) => x + 1)), [])
+  useEffect(() => {
+    if (!open) return
+    const close = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('pointerdown', close)
+    window.addEventListener('keydown', esc)
+    return () => {
+      window.removeEventListener('pointerdown', close)
+      window.removeEventListener('keydown', esc)
+    }
+  }, [open])
+  if (!canSpeak) return null
+  const list = voiceList()
+  const cur = currentVoiceInfo()
+  const lifelike = list.some((v) => v.quality === 'lifelike')
+  return (
+    <div className="voice-ctl" ref={box}>
+      <button
+        className={`icon-btn read ${store.ui.voice ? 'on' : ''} ${store.speaking ? 'speaking' : ''}`}
+        onClick={() => store.toggleVoice()}
+        aria-label={store.ui.voice ? 'Stop reading aloud' : 'Read aloud'}
+      >
+        <span className="wave" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="small">{store.ui.voice ? 'Reading aloud' : 'Read aloud'}</span>
+      </button>
+      <button className="icon-btn voice-pick" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Choose Wick's voice">
+        <span className="small">{cur?.label ?? 'Voice'}</span> ▾
+      </button>
+      {open && (
+        <div className="voice-menu">
+          <span className="eyebrow">Wick’s voice</span>
+          {list.map((v) => (
+            <button
+              key={v.name}
+              className={`voice-row ${cur?.name === v.name ? 'on' : ''}`}
+              onClick={() => {
+                store.chooseVoice(v.name)
+                setOpen(false)
+              }}
+            >
+              <b>{v.label}</b>
+              <i className={`vq vq-${v.quality}`}>{v.quality}</i>
+            </button>
+          ))}
+          {!lifelike && (
+            <p className="quiet small">
+              This browser only has basic voices. Open Candle in <b>Microsoft Edge</b> (already on Windows) and Wick can use lifelike voices like Ava and Andrew.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function Teacher() {
   useStore('ui')
   const [q, setQ] = useState('')
@@ -779,16 +846,12 @@ export function Teacher() {
   return (
     <aside className="teacher glass">
       <div className="teacher-head">
-        <Wick mood={store.mood} size={56} talking={talking && store.mood !== 'worried'} />
+        <Wick mood={store.mood} size={56} talking={store.speaking || (talking && store.mood !== 'worried')} />
         <div>
           <b>Wick</b>
           <span className="quiet small">{panel === 'chat' ? 'answering you' : panel === 'journal' ? 'reading your journal' : step ? 'teaching' : 'your teacher'}</span>
         </div>
-        {canSpeak && (
-          <button className={`icon-btn ${store.ui.voice ? 'on' : ''}`} onClick={() => store.toggleVoice()} title={store.ui.voice ? 'Wick reads aloud' : 'Let Wick read aloud'} aria-label="Read aloud">
-            {store.ui.voice ? '🔊' : '🔈'} <span className="small">{store.ui.voice ? 'Reading aloud' : 'Read aloud'}</span>
-          </button>
-        )}
+        <VoiceControl />
       </div>
       <div className="teacher-body">
         {panel === 'lesson' && store.run ? <LessonPanel /> : panel === 'chat' ? <ChatPanel /> : panel === 'journal' ? <JournalPanel /> : <HomePanel />}
