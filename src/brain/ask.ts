@@ -1,0 +1,225 @@
+// Wick's offline brain: answers questions from the word book, the lessons
+// and what is happening in your own practice pocket. No internet needed.
+import type { Store, Mood } from '../engine/store'
+import { GLOSSARY, type Word } from './glossary'
+import { ASSETS, ASSET } from '../engine/assets'
+import { LESSONS, lessonById } from '../lessons'
+import { usd, pct, price } from '../engine/format'
+
+export interface Reply {
+  text: string
+  links?: { label: string; lesson?: string; ask?: string }[]
+  mood?: Mood
+}
+
+const STOP = new Set(
+  'a an the is are was were be to of and or in on at for with what whats what\'s how why when who which do does did i me my you your it its this that these those can could should would will about explain tell mean means meaning define like im i\'m please just so if than then there their them they we our us get got have has had am not no yes'.split(
+    ' ',
+  ),
+)
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[’']/g, "'")
+    .replace(/[^a-z0-9%&/:+.' -]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+const words = (s: string) => norm(s).split(' ').filter((w) => w && !STOP.has(w))
+
+function has(q: string, phrase: string) {
+  const p = phrase.toLowerCase()
+  if (p.length <= 3) return new RegExp(`(^|[^a-z0-9])${p.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}($|[^a-z0-9])`).test(q)
+  return q.includes(p)
+}
+
+function findWord(q: string): Word | null {
+  let best: Word | null = null
+  let bestScore = 0
+  for (const w of GLOSSARY) {
+    for (const alias of [w.t.toLowerCase(), ...w.a]) {
+      if (has(q, alias)) {
+        const score = alias.length * 2 + (alias === w.t.toLowerCase() ? 1 : 0)
+        if (score > bestScore) {
+          best = w
+          bestScore = score
+        }
+      }
+    }
+  }
+  return best
+}
+
+function lessonLink(id?: string) {
+  if (!id) return []
+  const l = lessonById(id)
+  return l ? [{ label: `Lesson: ${l.title}`, lesson: id }] : []
+}
+
+const JOKES = [
+  'Why did the candle go to school? To get a little brighter! 🕯️',
+  'Why don\'t bears play cards in the stock market? Too many red candles! 🐻',
+  'What did the stock say to the chart? "Stop following me around!" 📈',
+  'Why was the crypto so calm? It had a lot of chain-ce to relax. ⛓️',
+  'I tried to make a joke about stop-losses… but I cut it short. 🛡️',
+]
+
+export function answer(s: Store, raw: string): Reply {
+  const q = norm(raw)
+  const m = s.market
+  const b = s.broker
+
+  if (/^(hi|hello|hey|yo|hola|sup|good (morning|evening|afternoon))\b/.test(q))
+    return {
+      text: 'Hi there! 👋 I\'m Wick. Ask me about any trading word, how your pocket is doing, or what to learn next.',
+      links: [
+        { label: 'How am I doing?', ask: 'How am I doing?' },
+        { label: 'What is a stop-loss?', ask: 'What is a stop-loss?' },
+        { label: 'What next?', ask: 'What should I learn next?' },
+      ],
+      mood: 'excited',
+    }
+  if (/\b(thanks|thank you|thx|ty)\b/.test(q)) return { text: 'Anytime! Keep that flame going. 🔥', mood: 'happy' }
+  if (/\b(joke|funny|laugh)\b/.test(q)) return { text: JOKES[Math.floor(Math.random() * JOKES.length)], mood: 'excited' }
+  if (/\b(who are you|your name|what are you|are you (an |a )?(ai|robot|bot))\b/.test(q))
+    return {
+      text: 'I\'m Wick, a tiny flame who teaches trading. I live right here in Candle, on your computer — I don\'t need the internet. On a chart, a "wick" is the thin line that shows how far the price stretched. That\'s me!',
+      mood: 'happy',
+    }
+
+  if (/(how am i doing|how('s| is) my|my (pocket|portfolio|money|account|balance)|how much (money )?(do )?i have|am i (winning|losing|up|down))/.test(q)) {
+    const eq = b.equity(m)
+    const ch = eq / 100 - 1
+    const holdings = Object.keys(b.holdings)
+    const parts = holdings.map((id) => {
+      const h = b.holdings[id]
+      const v = b.value(m, id)
+      return `${id} ${usd(v)} (${pct(v / h.cost - 1, 1)})`
+    })
+    const lit = s.litCount()
+    return {
+      text:
+        `Your $100 is now ${usd(eq)} — that's ${pct(ch)}. ` +
+        (holdings.length ? `You hold ${parts.join(', ')}, plus ${usd(b.cash)} cash. ` : `It's all cash right now (${usd(b.cash)}). `) +
+        `You've lit ${lit} of ${LESSONS.length} candles (${Math.round(s.overall() * 100)}% mastered).` +
+        (ch < -0.1 ? ' Down days are lessons too — check what happened in your journal.' : ''),
+      links: [{ label: 'Open my journal', ask: '__journal' }],
+      mood: ch >= 0 ? 'happy' : 'worried',
+    }
+  }
+
+  if (/(weak|struggl|mistake|wrong|review|practice|what (do|did) i (miss|get wrong)|not good at|bad at)/.test(q)) {
+    const list = s.weakList()
+    if (!list.length)
+      return { text: 'Nothing on my worry list right now! 🔥 Every idea you tried, you got. If you slip on something, I’ll bring it back later in a new way.', mood: 'proud' }
+    return {
+      text: `Here’s my worry list: ${list.map((w) => `**${w.concept.name}**`).join(', ')}. I’ll explain each one a new way in your next chapter and ask about it again in the chapter test — or practice them right now.`,
+      links: [{ label: 'Practice them now', ask: '__review' }, ...list.slice(0, 2).map((w) => ({ label: `Lesson: ${lessonById(w.concept.lesson).title}`, lesson: w.concept.lesson }))],
+      mood: 'thinking',
+    }
+  }
+
+  if (/(what (should|do|can) i (learn|do|study) next|next lesson|what now|where (do|should) i start|what next)/.test(q)) {
+    const n = s.nextUp()
+    if (!n) return { text: 'You\'ve lit every candle! 🎓 You can retake any lesson to push it to 100%, or keep practising with your $100.', mood: 'proud' }
+    return { text: `Next up is "${n.title}" — ${n.sum}`, links: [{ label: `Start: ${n.title}`, lesson: n.id }], mood: 'excited' }
+  }
+
+  if (/(should i (buy|sell)|(is|are) .* (a )?good (buy|investment|coin|stock)|will .* go (up|down)|predict|prediction|when (to|should i) (buy|sell)|best (stock|coin|crypto)|what (should|to) i (buy|invest)|tip me|which (stock|coin))/.test(q))
+    return {
+      text:
+        'Nobody knows what a price will do next — not me, not experts, not anyone online who sounds very sure. 🔮 Instead of guessing, make a plan: Why am I buying? Where will I sell if I\'m wrong (stop-loss)? Where will I take profit? How much can I afford to lose? (This is a practice app, not financial advice.)',
+      links: [...lessonLink('s1'), ...lessonLink('r2')],
+      mood: 'thinking',
+    }
+
+  if (/(how (do|can) i (buy|sell|trade|place)|buy button|where.*buy)/.test(q))
+    return {
+      text: 'Pick a stock or coin at the top of the chart. Then, in the trade box at the bottom-right of the chart, drag the dollar amount left or right (or tap it to type), and press Buy or Sell. Your $100 is pretend money, so experiment!',
+      mood: 'happy',
+    }
+
+  if (/(speed|faster|slower|fast forward|time machine|skip|pause|how long|wait)/.test(q))
+    return {
+      text: 'Time in the practice market is sped up. The clock pill at the bottom-left of the chart sets the speed — from paused to a whole week each second. Stocks rest at night and on weekends, so "Skip to the open" jumps ahead to the next opening bell.',
+      mood: 'happy',
+    }
+
+  if (/(reset|start over|more money|refill|out of money|lost everything|broke|top up)/.test(q))
+    return {
+      text: 'If your pocket runs low, open your journal (tap your pocket total at the top) and hold "Start fresh with $100". Your lessons and candles stay lit — only the pretend money resets.',
+      links: [{ label: 'Open my journal', ask: '__journal' }],
+      mood: 'happy',
+    }
+
+  if (/(real money|real trading|real account|which (app|broker|exchange)|start (trading|investing) for real|ready for real)/.test(q))
+    return {
+      text: 'Before real money: finish practising here, start tiny, use a regulated broker or exchange, turn on two-factor login, and never invest money you need for rent, food or school. I can\'t recommend a specific company, but the last Tips lesson has a checklist.',
+      links: lessonLink('t5'),
+      mood: 'thinking',
+    }
+
+  const diff = q.match(/difference between (.+?) (and|vs|versus) (.+)/)
+  if (diff) {
+    const w1 = findWord(diff[1])
+    const w2 = findWord(diff[3])
+    if (w1 && w2 && w1 !== w2)
+      return {
+        text: `${w1.t}: ${w1.d}\n\n${w2.t}: ${w2.d}`,
+        links: [...lessonLink(w1.l), ...lessonLink(w2.l)].slice(0, 2),
+        mood: 'happy',
+      }
+  }
+
+  for (const a of ASSETS) {
+    if (has(q, a.id.toLowerCase()) || has(q, a.name.toLowerCase())) {
+      const word = findWord(q)
+      if (word && !['bitcoin', 'ethereum', 'altcoin', 'meme coin'].includes(word.t.toLowerCase()) && word.t !== a.name)
+        break
+      const quote = m.quote(a.id)
+      const held = b.holdings[a.id]
+      return {
+        text:
+          `${a.emoji} ${a.name} (${a.id}) — ${a.kid} In the practice market it's at ${price(quote.price)}, ${pct(m.dayChange(a.id))} today.` +
+          (held ? ` You own ${usd(b.value(m, a.id))} of it.` : '') +
+          (a.kind === 'crypto' ? ' (Real coin name, pretend price.)' : ' (A made-up company for practice.)'),
+        links: [{ label: `Show ${a.id} chart`, ask: `__asset:${a.id}` }],
+        mood: 'happy',
+      }
+    }
+  }
+
+  const word = findWord(q)
+  if (word) return { text: `${word.t}: ${word.d}`, links: lessonLink(word.l), mood: 'happy' }
+
+  // Last try: find the lesson that talks most about these words.
+  const ws = words(q)
+  if (ws.length) {
+    let best = null as null | { id: string; score: number; text: string }
+    for (const l of LESSONS) {
+      const hay = norm([l.title, l.sum, ...l.steps.map((st) => ('text' in st ? st.text : st.q))].join(' '))
+      let score = 0
+      for (const w of ws) if (w.length > 2 && hay.includes(w)) score += w.length > 5 ? 2 : 1
+      if (score > (best?.score ?? 1)) {
+        const first = l.steps.find((st) => st.kind === 'say')
+        best = { id: l.id, score, text: first && 'text' in first ? first.text : l.sum }
+      }
+    }
+    if (best)
+      return {
+        text: `Good question! That's part of "${lessonById(best.id).title}". The short version: ${best.text.replace(/\*\*/g, '')}`,
+        links: lessonLink(best.id),
+        mood: 'thinking',
+      }
+  }
+
+  const sample = ['What is a candle?', 'What is DCA?', 'How am I doing?']
+  return {
+    text: 'Hmm, my flame flickered 🔥 — I don\'t know that one yet. I know every trading word in the lessons, your pocket, and the practice market. Try one of these:',
+    links: sample.map((x) => ({ label: x, ask: x })),
+    mood: 'thinking',
+  }
+}
+
+export { ASSET }

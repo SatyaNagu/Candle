@@ -1,0 +1,362 @@
+import { useState } from 'react'
+import { store, useStore, SPEEDS } from '../engine/store'
+import { ASSETS, ASSET } from '../engine/assets'
+import { dayOf, minutesToOpen, stockOpenAt, CLOSE, minuteOf } from '../engine/market'
+import { usd, pct, price as fmtPrice, qty as fmtQty, cents, dayLabel, dayLong, clock, duration } from '../engine/format'
+import { ChartCanvas, type ChartLine, type ChartHandle } from './chart/ChartCanvas'
+import { DragNumber } from './DragNumber'
+import { Wick } from './Wick'
+import { lessonById } from '../lessons'
+
+function Spark({ id }: { id: string }) {
+  const c = store.market.candles(id).slice(-24)
+  if (c.length < 2) return null
+  const v = c.map((x) => x.c)
+  const lo = Math.min(...v)
+  const hi = Math.max(...v)
+  const pts = v.map((p, i) => `${(i / (v.length - 1)) * 44},${14 - ((p - lo) / (hi - lo || 1)) * 12}`).join(' ')
+  const up = v[v.length - 1] >= v[0]
+  return (
+    <svg width="44" height="16" className="spark" aria-hidden>
+      <polyline points={pts} fill="none" stroke={up ? '#45e6a8' : '#ff4f7b'} strokeWidth="1.5" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function AssetRail() {
+  const groups = [
+    { label: 'Stocks', list: ASSETS.filter((a) => a.kind === 'stock') },
+    { label: 'Crypto', list: ASSETS.filter((a) => a.kind === 'crypto') },
+  ]
+  return (
+    <div className="rail" data-guide="assets">
+      {groups.map((g) => (
+        <div key={g.label} className="rail-group">
+          <span className="rail-label">{g.label}</span>
+          {g.list.map((a) => {
+            const ch = store.market.dayChange(a.id)
+            const own = !!store.broker.holdings[a.id]
+            return (
+              <button
+                key={a.id}
+                data-guide={`asset-${a.id}`}
+                className={`asset-chip ${store.ui.asset === a.id ? 'on' : ''}`}
+                onClick={() => store.selectAsset(a.id)}
+                title={a.name}
+              >
+                <span className="a-emoji">{a.emoji}</span>
+                <span className="a-id">
+                  {a.id}
+                  {own && <i className="own-dot" title="You own some" />}
+                </span>
+                <Spark id={a.id} />
+                <span className={`num a-ch ${ch >= 0 ? 'up' : 'down'}`}>{pct(ch, 1)}</span>
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function Clock() {
+  const m = store.market
+  const t = m.t
+  const a = ASSET[store.ui.asset]
+  const open = stockOpenAt(t)
+  const waiting = store.broker.orders.some((o) => o.type === 'open-buy' || o.type === 'open-sell')
+  const sp = store.ui.speed
+  return (
+    <div className="clock glass-soft" data-guide="clock">
+      <div className="clock-time">
+        <b className="num">{clock(t)}</b>
+        <span className="quiet">{dayLong(dayOf(t))}</span>
+      </div>
+      <div className="speeds" role="group" aria-label="How fast time runs">
+        {SPEEDS.map((s, i) => (
+          <button key={i} className={`speed ${sp === i ? 'on' : ''}`} onClick={() => store.setSpeed(i)} title={s.label} aria-label={s.label}>
+            {i === 0 ? (
+              <svg width="12" height="12" viewBox="0 0 12 12">
+                <rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor" />
+                <rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor" />
+              </svg>
+            ) : (
+              s.short
+            )}
+          </button>
+        ))}
+      </div>
+      <span className="clock-say">{SPEEDS[sp].label}</span>
+      {(a.kind === 'stock' || waiting) && (
+        <span className="market-state">
+          {open ? (
+            <>
+              <i className="dot up" /> Stocks open · close in {duration(CLOSE - minuteOf(t))}
+            </>
+          ) : (
+            <>
+              <i className="dot down" /> Stocks closed · open in {duration(minutesToOpen(t))}
+              <button className="skip" data-guide="skip-open" onClick={() => store.skipToOpen()}>
+                Skip to the open →
+              </button>
+            </>
+          )}
+        </span>
+      )}
+    </div>
+  )
+}
+
+function Ticket() {
+  const id = store.ui.asset
+  const a = ASSET[id]
+  const m = store.market
+  const b = store.broker
+  const q = m.quote(id)
+  const h = b.holdings[id]
+  const amount = store.ui.amount
+  const limitOn = store.tools.has('limit')
+  const mode = limitOn ? store.ui.orderMode : 'now'
+  const fee = amount * a.fee
+  const getQty = (amount - fee) / q.ask
+  const own = h ? b.value(m, id) : 0
+  const maxCash = Math.max(1, Math.floor(b.cash))
+  const limitPrice = store.ui.limitPrice ?? q.price * 0.97
+  return (
+    <div className="ticket glass">
+      <div className="ticket-top">
+        {limitOn && (
+          <div className="seg" data-guide="t-limit">
+            <button className={mode === 'now' ? 'on' : ''} onClick={() => store.set({ orderMode: 'now', limitPrice: null })}>
+              Now
+            </button>
+            <button className={mode === 'limit' ? 'on' : ''} onClick={() => store.set({ orderMode: 'limit', limitPrice: q.price * 0.97 })}>
+              At a price
+            </button>
+          </div>
+        )}
+        <div className="amount-row">
+          <DragNumber
+            className="amount"
+            guide="t-amount"
+            label="Amount in dollars"
+            value={Math.min(amount, Math.max(1, maxCash))}
+            min={1}
+            max={Math.max(1, maxCash)}
+            step={1}
+            px={5}
+            format={(v) => '$' + v}
+            onChange={(v) => store.set({ amount: v })}
+          />
+          <div className="quick">
+            {[5, 10, 25].map((v) => (
+              <button key={v} onClick={() => store.set({ amount: Math.min(v, maxCash) })}>
+                ${v}
+              </button>
+            ))}
+            <button onClick={() => store.set({ amount: maxCash })}>All</button>
+          </div>
+        </div>
+        {mode === 'now' ? (
+          <div className="trade-btns">
+            <button className="btn buy" data-guide="t-buy" onClick={() => store.buy()} disabled={b.cash < 0.5}>
+              Buy <span className="num">${amount}</span>
+            </button>
+            <button className="btn sell" data-guide="t-sell" onClick={() => store.sell()} disabled={!h}>
+              Sell {h && <span className="num">${Math.min(amount, Math.max(1, Math.round(own)))}</span>}
+            </button>
+          </div>
+        ) : (
+          <div className="trade-btns">
+            <button className="btn buy wide" data-guide="t-place" onClick={() => store.placeLimit(limitPrice)} disabled={b.cash < 0.5}>
+              Place: buy ${amount} at <span className="num">{fmtPrice(limitPrice)}</span>
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="ticket-bottom">
+        <span className="ticket-say">
+          {mode === 'limit'
+            ? 'Drag the orange line on the chart to pick your price.'
+            : !q.open
+              ? 'Stocks are closed — your order fills at the opening bell.'
+              : `≈ ${fmtQty(getQty, a.kind)} ${id} at ${fmtPrice(q.ask)}${a.fee ? ` · fee ${cents(fee)}` : ' · no fee'}`}
+        </span>
+        {h && (
+          <span className="own-row">
+            You own <b className="num">{usd(own)}</b> <span className={`num ${own >= h.cost ? 'up' : 'down'}`}>({pct(own / h.cost - 1, 1)})</span>
+            <button className="link" data-guide="t-sellall" onClick={() => store.sell('all')}>
+              Sell all
+            </button>
+          </span>
+        )}
+        <span className="cash-row quiet">
+          Cash <b className="num">{usd(b.cash)}</b>
+          {b.reserved() > 0 && <> · {usd(b.reserved())} in orders</>}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+function CoachBubble() {
+  const c = store.coach
+  if (!c) return null
+  return (
+    <div className="coach" key={c.id} role="status">
+      <Wick mood={c.mood} size={34} />
+      <div className="coach-text">
+        <p>{c.text}</p>
+        {c.lesson && (
+          <button className="link" onClick={() => store.openLesson(c.lesson!)}>
+            Learn it: {lessonById(c.lesson).title} →
+          </button>
+        )}
+      </div>
+      <button className="coach-x" onClick={() => store.dismissNote()} aria-label="Close note">
+        ×
+      </button>
+    </div>
+  )
+}
+
+export function LiveMarket() {
+  useStore('ui')
+  useStore('market')
+  const [preview, setPreview] = useState<{ id: string; price: number } | null>(null)
+  const id = store.ui.asset
+  const a = ASSET[id]
+  const m = store.market
+  const b = store.broker
+  const q = m.quote(id)
+  const candles = m.candles(id)
+  const step = store.step
+  const tools = store.tools
+  const focus = store.ui.view === 'market' && store.run ? (step?.focus ?? null) : null
+  const candleMode = tools.has('candles') || focus === 'candle' || focus === 'wick' ? store.ui.chartMode === 'candles' || !tools.has('candles') : false
+  const showVol = (tools.has('volume') && store.ui.overlays.volume) || focus === 'volume'
+  const showMa = (tools.has('ma') && store.ui.overlays.ma) || focus === 'ma'
+  const showRsi = (tools.has('rsi') && store.ui.overlays.rsi) || focus === 'rsi'
+  const showLevels = (tools.has('levels') && store.ui.overlays.levels) || focus === 'levels'
+  const h = b.holdings[id]
+  const orders = b.ordersFor(id)
+
+  const lines: ChartLine[] = orders
+    .filter((o) => o.type !== 'open-buy' && o.type !== 'open-sell')
+    .map((o) => ({
+      id: o.id,
+      price: preview?.id === o.id ? preview.price : o.price,
+      tone: o.type === 'stop' ? 'down' : o.type === 'tp' ? 'up' : 'lilac',
+      label: o.type === 'stop' ? '🛡 Safety stop' : o.type === 'tp' ? '🎯 Take-profit' : `Buy ${usd(o.usd)} at`,
+      drag: true,
+      dashed: o.type === 'limit',
+    }))
+  if (store.ui.orderMode === 'limit' && tools.has('limit')) {
+    lines.push({ id: 'limit-ghost', price: store.ui.limitPrice ?? q.price * 0.97, tone: 'flame', label: 'Buy if it drops to', drag: true, dashed: true, guide: 't-limit-line' })
+  }
+  if (preview && preview.id.startsWith('new-')) {
+    lines.push({ id: preview.id, price: preview.price, tone: preview.id === 'new-stop' ? 'down' : 'up', label: preview.id === 'new-stop' ? '🛡 Safety stop' : '🎯 Take-profit', drag: false })
+  }
+  const handles: ChartHandle[] = []
+  if (h) {
+    if (tools.has('stop') && !orders.some((o) => o.type === 'stop')) handles.push({ id: 'stop', label: 'Stop', guide: 'c-stop' })
+    if (tools.has('tp') && !orders.some((o) => o.type === 'tp')) handles.push({ id: 'tp', label: 'Profit', guide: 'c-tp' })
+  }
+  const entry = h ? { price: h.cost / h.qty, handles } : null
+  if (h) lines.push({ id: 'entry', price: h.cost / h.qty, tone: 'lilac', label: `You bought at · ${pct(b.value(m, id) / h.cost - 1, 1)}`, drag: false })
+
+  const onDrag = (lid: string, p: number, end: boolean, outside: boolean) => {
+    if (lid === 'limit-ghost') {
+      store.set({ limitPrice: Math.min(p, q.price * 0.999) })
+      return
+    }
+    if (lid === 'new-stop' || lid === 'new-tp') {
+      const type = lid === 'new-stop' ? 'stop' : 'tp'
+      const clamped = type === 'stop' ? Math.min(p, q.bid * 0.998) : Math.max(p, q.bid * 1.002)
+      if (!end) return setPreview({ id: lid, price: clamped })
+      setPreview(null)
+      if (!outside) store.setExit(type, clamped)
+      return
+    }
+    const o = orders.find((x) => x.id === lid)
+    if (!o) return
+    if (!end) return setPreview({ id: lid, price: p })
+    setPreview(null)
+    if (outside) store.removeOrder(lid)
+    else {
+      const fixed = o.type === 'stop' ? Math.min(p, q.bid * 0.998) : o.type === 'tp' ? Math.max(p, q.bid * 1.002) : Math.min(p, q.price * 0.999)
+      store.moveOrder(lid, fixed)
+    }
+  }
+
+  const day = m.dayChange(id)
+  const toggles: { key: keyof typeof store.ui.overlays | 'mode'; label: string; on: boolean }[] = []
+  if (tools.has('candles')) toggles.push({ key: 'mode', label: store.ui.chartMode === 'candles' ? 'Candles' : 'Line', on: true })
+  if (tools.has('volume')) toggles.push({ key: 'volume', label: 'Volume', on: store.ui.overlays.volume })
+  if (tools.has('ma')) toggles.push({ key: 'ma', label: 'Average', on: store.ui.overlays.ma })
+  if (tools.has('rsi')) toggles.push({ key: 'rsi', label: 'RSI', on: store.ui.overlays.rsi })
+  if (tools.has('levels')) toggles.push({ key: 'levels', label: 'Floors', on: store.ui.overlays.levels })
+
+  return (
+    <div className="market">
+      <AssetRail />
+      <div className="headline">
+        <div className="hl-name">
+          <span className="hl-emoji">{a.emoji}</span>
+          <div>
+            <h2>{a.name}</h2>
+            <p className="quiet">{a.kid}</p>
+          </div>
+        </div>
+        <div className="hl-price">
+          <b className="num">{fmtPrice(q.price)}</b>
+          <span className={`num chip ${day >= 0 ? 'up' : 'down'}`}>
+            {pct(day)} {a.kind === 'stock' && !q.open ? 'last session' : 'today'}
+          </span>
+          <span className="tag">{a.kind === 'crypto' ? 'real coin · practice price' : a.fund ? 'practice fund' : 'practice company'}</span>
+        </div>
+      </div>
+      <div className="chart-box">
+      {toggles.length > 0 && (
+        <div className="chart-toggles">
+          {toggles.map((t) => (
+            <button
+              key={t.key}
+              className={t.on ? 'on' : ''}
+              onClick={() =>
+                t.key === 'mode'
+                  ? store.set({ chartMode: store.ui.chartMode === 'candles' ? 'line' : 'candles' })
+                  : store.set({ overlays: { ...store.ui.overlays, [t.key]: !store.ui.overlays[t.key as keyof typeof store.ui.overlays] } })
+              }
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+        <ChartCanvas
+          candles={candles}
+          version={store.ver.market + store.ver.ui}
+          zoom={store.ui.zoom}
+          mode={candleMode ? 'candles' : 'line'}
+          volume={showVol}
+          ma={showMa ? [20, 50] : []}
+          rsi={showRsi}
+          levels={showLevels}
+          focus={focus}
+          lines={lines}
+          live
+          quote={q}
+          label={(c) => dayLabel(c.d)}
+          entry={entry}
+          onDrag={onDrag}
+          onZoom={(d) => store.set({ zoom: Math.max(20, Math.min(200, store.ui.zoom + d * 8)) })}
+        />
+        <CoachBubble />
+      </div>
+      <Clock />
+      <Ticket />
+    </div>
+  )
+}

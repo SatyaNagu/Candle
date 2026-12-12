@@ -1,0 +1,70 @@
+# 🕯️ Candle
+
+**Learn to trade stocks and crypto one candle at a time** — with Wick, a little flame teacher, and $100 of pretend money in a live practice market.
+
+Everything runs on your own computer. No accounts, no internet needed, no real money.
+
+## Start it
+
+```bash
+npm install      # first time only
+npm run dev      # opens Candle in your browser at http://localhost:5181
+```
+
+`npm run build` makes a normal `dist/` folder if you ever want to host it somewhere.
+
+## What's inside
+
+**One screen, three parts**
+
+- **The stage** — a live practice market (4 made-up companies + Bitcoin, Ethereum, Solana and a meme coin, all with pretend prices). Time runs from paused to a week per second. Stocks keep real market hours, crypto never sleeps, and news, earnings, dividends and price gaps happen on their own. When a lesson needs a demo, the stage turns into Wick's **lesson board**.
+- **Wick** — teaches each lesson step by step in simple words (with a “grown-up words” toggle), reads aloud if you want, answers questions offline (“what is a spread?”, “how am I doing?”) and comments on your trades as you make them.
+- **Your chart** — the path along the bottom. Every lesson is a candle that fills as you master it; each chapter sits a step higher, so a finished course looks like an uptrend. The logo’s “l” is a candle that fills with your total mastery %.
+
+**8 chapters · 56 lessons**
+
+Basics · Charts · Orders · Risk · Strategies · Stocks · Crypto · Tips & mind
+
+Every lesson has something to *do*: 32 interactive boards (build a candle, set a stop on a falling market, size a trade, spot a scam, race DCA against a lump sum…) and missions on the live market (buy a slice of Bitcoin, set a safety stop, diversify, write in your journal).
+
+**Chapter tests are real tasks, not just quizzes**
+
+At the end of each chapter a made-up market replays day by day and stops when it’s your move: drag a line to the floor, tap the candle with the most volume, size a position with the 2% rule, place stop-loss / take-profit / limit orders before a crash, dodge scam messages, write a journal line. You get a report card at the end.
+
+**It remembers what you got wrong**
+
+Every question, task and even your live trades are linked to an idea. Miss one and Wick:
+
+1. slips a **detour** into a lesson in your next chapter that explains the idea a *different* way, with a fresh question,
+2. asks about it again — in yet another form — in that chapter’s test,
+3. keeps it on its worry list (and on your chart as a purple dot) until you get it right.
+
+**Two-stage hints on every step**
+
+- Hint 1 reminds you of the idea in plain words.
+- Hint 2 shows you on screen: a glowing ring and arrow on the right control, a ghost line where your stop should go, wrong answers crossed out, or the formula built step by step.
+
+Hints cost a few points, so your mastery % stays honest.
+
+## Facts used in the lessons (checked December 2026)
+
+US stocks settle T+1; the main session is 9:30 AM–4 PM ET and several exchanges now run 23-hour weekday sessions; the $25,000 “pattern day trader” rule was replaced in 2026 by intraday margin standards; Bitcoin’s 2024 halving cut the block reward to 3.125 BTC (next around 2028); spot Bitcoin ETFs since Jan 2024 and Ether ETFs since July 2024; the GENIUS Act (July 2025) regulates US stablecoins; the FBI counted about $7.2 billion lost to crypto investment fraud in 2025. Practice prices start near late-2026 levels (Bitcoin around $50k). This app is for learning — not financial advice.
+
+## Keys
+
+`M` mute · `Space` pause / play the market · `→` next step
+
+## Project layout
+
+```
+src/
+  engine/    market simulator, pretend broker, store (progress, missions, weak ideas, save/load)
+  lessons/   the 8 chapters and lesson types
+  tests/     chapter-test engine and the 8 test scenarios
+  brain/     Wick's word book, ideas with second explanations, offline Q&A, trade coaching
+  boards/    the interactive lesson boards
+  ui/        header, stage, chart renderer, teacher panel, path, hint overlay, Wick
+  fx/        sounds made in code, read-aloud voice
+```
+
+Built with React 19, TypeScript and Vite. Progress is saved in your browser’s local storage.

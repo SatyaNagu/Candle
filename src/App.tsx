@@ -1,0 +1,45 @@
+import { useEffect } from 'react'
+import { store, useStore } from './engine/store'
+import { Header } from './ui/Header'
+import { Stage } from './ui/Stage'
+import { Teacher } from './ui/Teacher'
+import { PathStrip } from './ui/PathStrip'
+import { GuideOverlay } from './ui/GuideOverlay'
+
+export function App() {
+  useStore('ui')
+  useStore('market')
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest('input, textarea')
+      if (typing) return
+      if (e.key === 'm' || e.key === 'M') store.toggleSound()
+      if (e.key === ' ' && store.ui.view === 'market') {
+        e.preventDefault()
+        store.setSpeed(store.ui.speed === 0 ? 1 : 0)
+      }
+      if (e.key === 'ArrowRight' && store.run?.st.complete) store.nextStep()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  // The room is lit by your pocket: green when your $100 has grown, rose when it shrank.
+  const ch = store.pocketChange()
+  const glow = ch > 0.002 ? '69 230 168' : ch < -0.002 ? '255 79 123' : '255 162 74'
+  const strength = Math.min(1, 0.35 + Math.abs(ch) * 6)
+
+  return (
+    <div className="app" style={{ ['--glow' as string]: glow, ['--glow-a' as string]: strength }}>
+      <div className="ambient" aria-hidden />
+      <Header />
+      <main className="main">
+        <Stage />
+        <Teacher />
+      </main>
+      <PathStrip />
+      <GuideOverlay />
+    </div>
+  )
+}

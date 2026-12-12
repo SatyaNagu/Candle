@@ -1,0 +1,924 @@
+import { useSyncExternalStore } from 'react'
+import { Market, DAY, minutesToOpen, STEP } from './market'
+import { Broker, START_CASH, type Trade } from './broker'
+import { ASSET } from './assets'
+import { LESSONS, lessonById, SECTIONS, nextLesson, sectionIndex } from '../lessons'
+import type { Guide, Mission, Step, Tool } from '../lessons/types'
+import { sfx, setMuted } from '../fx/sound'
+import { speak, hush } from '../fx/voice'
+import { coachTrade, coachNews, coachDividend, coachReject, coachOrder, coachUnlock } from '../brain/coach'
+import { answer as brainAnswer, type Reply } from '../brain/ask'
+import { CONCEPT } from '../brain/concepts'
+import { TestRun, type Task } from '../tests/run'
+import { SCENARIOS } from '../tests/scenarios'
+
+export const SPEEDS = [
+  { label: 'Paused', short: '‖', perSec: 0 },
+  { label: '1 hour each second', short: '1h', perSec: 60 },
+  { label: '6 hours each second', short: '6h', perSec: 360 },
+  { label: '1 day each second', short: '1d', perSec: 1440 },
+  { label: '1 week each second', short: '1w', perSec: 10080 },
+]
+
+export type Panel = 'lesson' | 'chat' | 'journal' | 'home'
+export type Mood = 'idle' | 'happy' | 'worried' | 'excited' | 'thinking' | 'proud'
+
+export interface LessonState {
+  scores: number[]
+  done: boolean
+  best: number
+  at: number
+}
+
+export interface ChatMsg {
+  from: 'me' | 'wick'
+  text: string
+  links?: Reply['links']
+}
+
+export interface CoachNote {
+  id: number
+  text: string
+  mood: Mood
+  lesson?: string
+}
+
+/** An idea you stumbled on. Wick retells it in the next chapter and re-checks it in that chapter's test. */
+export interface Weak {
+  misses: number
+  /** Chapter where it was last missed. It comes back in a later chapter. */
+  chapter: number
+  stage: 'weak' | 'retold'
+  /** Which fresh question to ask next. */
+  next: number
+}
+
+/** A step in the running lesson. Detours are extra steps Wick slips in to retell a weak idea. */
+export interface RunStep {
+  step: Step
+  orig: number | null
+  detour?: string
+}
+
+interface StepState {
+  picked: number | null
+  attempts: number
+  complete: boolean
+  skipped: boolean
+  hints: number
+}
+
+interface MissionState {
+  task: Mission
+  since: { trades: number; t: number; notes: number; orders: string[]; asset: string }
+  done: boolean
+}
+
+const SAVE_KEY = 'candle.save.v1'
+export const REVIEW_ID = '__review'
+
+type Channel = 'ui' | 'market'
+
+class Store {
+  market!: Market
+  broker!: Broker
+  lessons: Record<string, LessonState> = {}
+  tools = new Set<Tool>()
+  said = new Set<string>()
+  weak: Record<string, Weak> = {}
+  chat: ChatMsg[] = []
+  coach: CoachNote | null = null
+  mood: Mood = 'idle'
+  moodAt = 0
+  run: { id: string; steps: RunStep[]; i: number; st: StepState; detoured: boolean } | null = null
+  mission: MissionState | null = null
+  test: TestRun | null = null
+  celebrate: { lesson: string; mastery: number; secBefore: number; secAfter: number; unlocked: Tool[] } | null = null
+  ui = {
+    asset: 'BTC',
+    speed: 1,
+    panel: 'home' as Panel,
+    view: 'market' as 'market' | 'board',
+    sound: true,
+    voice: false,
+    pro: false,
+    amount: 10,
+    chartMode: 'line' as 'line' | 'candles',
+    overlays: { volume: true, ma: true, rsi: false, levels: false },
+    orderMode: 'now' as 'now' | 'limit',
+    limitPrice: null as number | null,
+    zoom: 64,
+  }
+  ver = { ui: 0, market: 0 }
+  private subs = { ui: new Set<() => void>(), market: new Set<() => void>() }
+  private acc = 0
+  private last = 0
+  private lastMarketEmit = 0
+  private dirty = false
+  private noteSeq = 1
+  private noteTimer = 0
+  private testVer = 0
+  private resetting = false
+
+  constructor() {
+    this.load()
+    this.wire()
+    setMuted(!this.ui.sound)
+    if (!this.lessons[LESSONS[0].id]) this.openLesson(LESSONS[0].id, false)
+    else this.ui.panel = 'home'
+  }
+
+  // ───────────── subscriptions ─────────────
+  subscribe(ch: Channel, fn: () => void) {
+    this.subs[ch].add(fn)
+    return () => {
+      this.subs[ch].delete(fn)
+    }
+  }
+  emit(ch: Channel = 'ui') {
+    this.ver[ch]++
+    for (const fn of this.subs[ch]) fn()
+    if (ch === 'ui') this.dirty = true
+  }
+  set(patch: Partial<Store['ui']>) {
+    Object.assign(this.ui, patch)
+    this.emit()
+  }
+
+  // ───────────── loop ─────────────
+  start() {
+    const frame = (now: number) => {
+      const ms = this.last ? Math.min(250, now - this.last) : 0
+      this.last = now
+      const dt = ms / 1000
+      const speed = SPEEDS[this.ui.speed].perSec
+      if (speed > 0 && !document.hidden) {
+        this.acc += dt * speed
+        let steps = Math.floor(this.acc / STEP)
+        this.acc -= steps * STEP
+        steps = Math.min(steps, 4000)
+        for (let i = 0; i < steps; i++) {
+          this.market.step()
+          this.broker.onStep(this.market)
+        }
+        if (steps > 0) {
+          this.dirty = true
+          if (now - this.lastMarketEmit > 110) {
+            this.lastMarketEmit = now
+            this.emit('market')
+            if (this.mission && !this.mission.done && this.mission.task === 'watch-day') this.checkMission()
+          }
+        }
+      }
+      const t = this.test
+      if (t && !document.hidden) {
+        t.update(ms)
+        if (t.version !== this.testVer) this.syncTest()
+      }
+      if (this.mood !== 'idle' && now - this.moodAt > 2600) {
+        this.mood = 'idle'
+        this.emit()
+      }
+      requestAnimationFrame(frame)
+    }
+    requestAnimationFrame(frame)
+    setInterval(() => this.dirty && this.save(), 4000)
+    window.addEventListener('pagehide', () => this.save())
+    document.addEventListener('visibilitychange', () => document.hidden && this.save())
+  }
+
+  private wire() {
+    this.market.on((e) => {
+      if (e.type === 'dividend') this.broker.onDividend(e.asset, e.perShare)
+      if (e.type === 'day') this.broker.logEquity(this.market, e.day)
+      if (e.type === 'news') coachNews(this, e)
+    })
+    this.broker.on((e) => {
+      if (e.type === 'trade') this.onTrade(e.trade)
+      else if (e.type === 'dividend') coachDividend(this, e.asset, e.amount)
+      else if (e.type === 'reject') coachReject(this, e.reason)
+      else if (e.type === 'order') coachOrder(this, e.order, e.action)
+      this.checkMission()
+      this.emit()
+    })
+  }
+
+  private onTrade(t: Trade) {
+    if (t.side === 'buy') sfx('buy')
+    else sfx(t.pnl && t.pnl > 0 ? 'profit' : t.pnl && t.pnl < -0.005 ? 'loss' : 'sell')
+    coachTrade(this, t)
+  }
+
+  // ───────────── save / load ─────────────
+  private load() {
+    let data: any = null
+    try {
+      data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')
+    } catch {
+      data = null
+    }
+    if (data?.v === 1) {
+      try {
+        this.market = Market.from(data.market)
+        this.broker = Broker.from(data.broker)
+        this.lessons = data.lessons ?? {}
+        this.tools = new Set(data.tools ?? [])
+        this.said = new Set(data.said ?? [])
+        this.weak = data.weak ?? {}
+        this.chat = data.chat ?? []
+        Object.assign(this.ui, data.ui ?? {}, { panel: 'home', view: 'market', orderMode: 'now', limitPrice: null })
+        this.ui.overlays = { ...this.ui.overlays, ...(data.ui?.overlays ?? {}) }
+        return
+      } catch {
+        /* fall through to a fresh start */
+      }
+    }
+    this.market = Market.create()
+    this.broker = new Broker()
+    this.broker.logEquity(this.market, Math.floor(this.market.t / DAY))
+  }
+
+  save() {
+    if (this.resetting) return
+    this.dirty = false
+    const { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom } = this.ui
+    const data = {
+      v: 1,
+      market: this.market.toJSON(),
+      broker: this.broker.toJSON(),
+      lessons: this.lessons,
+      tools: [...this.tools],
+      said: [...this.said],
+      weak: this.weak,
+      chat: this.chat.slice(-30),
+      ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom },
+    }
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data))
+    } catch {
+      /* storage full or blocked: keep running */
+    }
+  }
+
+  resetAll() {
+    // Stop the unload handler from saving the old progress straight back.
+    this.resetting = true
+    try {
+      localStorage.removeItem(SAVE_KEY)
+    } catch {
+      /* ignore */
+    }
+    location.reload()
+  }
+
+  resetWallet() {
+    this.broker.reset(this.market)
+    this.note('Fresh start! Your pocket has $100 of pretend money again. Everything you learned is still here. 🕯️', 'happy')
+    this.emit()
+  }
+
+  // ───────────── market controls ─────────────
+  selectAsset(id: string) {
+    if (this.ui.asset === id) return
+    this.ui.asset = id
+    this.ui.limitPrice = null
+    sfx('tap')
+    this.checkMission()
+    this.emit()
+  }
+
+  setSpeed(i: number) {
+    this.ui.speed = Math.max(0, Math.min(SPEEDS.length - 1, i))
+    sfx('tap')
+    this.emit()
+  }
+
+  skipToOpen() {
+    const mins = minutesToOpen(this.market.t)
+    const steps = Math.ceil(mins / STEP)
+    for (let i = 0; i < steps; i++) {
+      this.market.step()
+      this.broker.onStep(this.market)
+    }
+    sfx('step')
+    this.emit('market')
+    this.checkMission()
+    this.emit()
+  }
+
+  buy(usd = this.ui.amount) {
+    return this.broker.buy(this.market, this.ui.asset, usd)
+  }
+  sell(usd: number | 'all' = this.ui.amount) {
+    return this.broker.sell(this.market, this.ui.asset, usd)
+  }
+  placeLimit(price: number, usd = this.ui.amount) {
+    const ok = this.broker.placeLimit(this.market, this.ui.asset, price, usd)
+    if (ok) this.set({ orderMode: 'now', limitPrice: null })
+    return ok
+  }
+  setExit(type: 'stop' | 'tp', price: number, asset = this.ui.asset) {
+    this.broker.setExit(this.market, asset, type, price)
+  }
+  moveOrder(id: string, price: number) {
+    this.broker.moveOrder(id, price)
+  }
+  removeOrder(id: string) {
+    this.broker.removeOrder(id)
+  }
+
+  // ───────────── Wick's voice and mood ─────────────
+  setMood(m: Mood) {
+    this.mood = m
+    this.moodAt = performance.now()
+    this.emit()
+  }
+
+  /** A short remark from Wick, shown on the stage for a few seconds. */
+  note(text: string, mood: Mood = 'happy', lesson?: string, once?: string) {
+    if (once) {
+      if (this.said.has(once)) return
+      this.said.add(once)
+    }
+    this.coach = { id: this.noteSeq++, text, mood, lesson }
+    this.setMood(mood)
+    window.clearTimeout(this.noteTimer)
+    this.noteTimer = window.setTimeout(() => {
+      this.coach = null
+      this.emit()
+    }, Math.min(12000, 4500 + text.length * 45))
+  }
+
+  dismissNote() {
+    this.coach = null
+    this.emit()
+  }
+
+  readAloud(text: string) {
+    if (this.ui.voice) speak(text)
+  }
+
+  toggleSound() {
+    this.ui.sound = !this.ui.sound
+    setMuted(!this.ui.sound)
+    if (this.ui.sound) sfx('tap')
+    this.emit()
+  }
+
+  toggleVoice() {
+    this.ui.voice = !this.ui.voice
+    if (!this.ui.voice) hush()
+    else {
+      const s = this.step
+      if (s) speak(s.kind === 'quiz' ? s.q : s.text)
+    }
+    this.emit()
+  }
+
+  // ───────────── weak ideas: remember, retell, re-check ─────────────
+  /** The chapter you are working in now (the one with your next lesson). */
+  currentChapter(): number {
+    if (this.run && this.run.id !== REVIEW_ID) return sectionIndex(this.run.id)
+    const n = this.nextUp()
+    return n ? sectionIndex(n.id) : SECTIONS.length - 1
+  }
+
+  /** Something about this idea went wrong. Wick will bring it back later. */
+  miss(concept: string | undefined, chapter = this.currentChapter()) {
+    if (!concept || !CONCEPT[concept]) return
+    // Stumbling on an idea before it was taught is not a misunderstanding.
+    const home = CONCEPT[concept].lesson
+    if (!this.lessons[home]?.done && this.run?.id !== home && !this.test) return
+    const w = this.weak[concept]
+    if (w) {
+      w.misses++
+      w.chapter = Math.max(w.chapter, chapter)
+      w.stage = 'weak'
+    } else this.weak[concept] = { misses: 1, chapter, stage: 'weak', next: 0 }
+    this.dirty = true
+  }
+
+  /** This idea was answered well later on: it is no longer weak. */
+  proved(concept: string | undefined, chapter = this.currentChapter()) {
+    if (!concept) return
+    const w = this.weak[concept]
+    if (w && w.chapter < chapter) delete this.weak[concept]
+  }
+
+  /** Only count a trading mistake once you have been taught the idea. */
+  missIfTaught(concept: string) {
+    const c = CONCEPT[concept]
+    if (c && this.lessons[c.lesson]?.done) this.miss(concept)
+  }
+
+  weakList() {
+    return Object.entries(this.weak).map(([id, w]) => ({ id, ...w, concept: CONCEPT[id] }))
+  }
+
+  private freshCheck(id: string) {
+    const c = CONCEPT[id]
+    const w = this.weak[id]
+    const k = (w?.next ?? 0) % c.checks.length
+    if (w) w.next++
+    return c.checks[k]
+  }
+
+  private detourSteps(id: string): RunStep[] {
+    const c = CONCEPT[id]
+    const check = this.freshCheck(id)
+    return [
+      { step: { kind: 'say', text: c.retell, concept: id }, orig: null, detour: id },
+      { step: { kind: 'quiz', q: check.q, options: check.options, answer: check.answer, why: check.why, concept: id, hint: c.remind }, orig: null, detour: id },
+    ]
+  }
+
+  /** Re-checks of weak ideas from earlier chapters, asked at the end of a chapter test. */
+  private reviewTasks(chapter: number): Task[] {
+    return this.weakList()
+      .filter((w) => w.chapter < chapter)
+      .sort((a, b) => b.misses - a.misses)
+      .slice(0, 3)
+      .map((w) => {
+        const check = this.freshCheck(w.id)
+        return {
+          kind: 'pick' as const,
+          say: `Review — ${w.concept.name}: ${check.q}`,
+          options: check.options,
+          answer: check.answer,
+          why: check.why,
+          concept: w.id,
+          hint: w.concept.remind,
+          review: true,
+        }
+      })
+  }
+
+  // ───────────── lessons ─────────────
+  lessonState(id: string): LessonState {
+    return (this.lessons[id] ??= { scores: [], done: false, best: 0, at: 0 })
+  }
+
+  lessonMastery(id: string): number {
+    const ls = this.lessons[id]
+    if (!ls) return 0
+    const lesson = lessonById(id)
+    const avg = ls.scores.reduce((s, v) => s + (v || 0), 0) / lesson.steps.length
+    return ls.done ? Math.max(ls.best, avg) : avg
+  }
+
+  sectionMastery(sectionId: string): number {
+    const sec = SECTIONS.find((s) => s.id === sectionId)!
+    return sec.lessons.reduce((s, l) => s + this.lessonMastery(l.id), 0) / sec.lessons.length
+  }
+
+  overall(): number {
+    return LESSONS.reduce((s, l) => s + this.lessonMastery(l.id), 0) / LESSONS.length
+  }
+
+  litCount(): number {
+    return LESSONS.filter((l) => this.lessons[l.id]?.done).length
+  }
+
+  get step(): Step | null {
+    return this.run ? (this.run.steps[this.run.i]?.step ?? null) : null
+  }
+
+  get runStep(): RunStep | null {
+    return this.run ? (this.run.steps[this.run.i] ?? null) : null
+  }
+
+  openLesson(id: string, sound = true) {
+    hush()
+    const lesson = lessonById(id)
+    const ls = this.lessonState(id)
+    const steps: RunStep[] = lesson.steps.map((step, k) => ({ step, orig: k }))
+    const resume = !ls.done && ls.at > 0 && ls.at < lesson.steps.length ? ls.at : 0
+    this.run = { id, steps, i: resume, st: this.freshStep(), detoured: false }
+    this.test = null
+    this.celebrate = null
+    this.ui.panel = 'lesson'
+    if (sound) sfx('step')
+    this.enterStep()
+    this.emit()
+  }
+
+  /** A short session that retells every weak idea and checks each one again. */
+  openReview() {
+    const list = this.weakList()
+    if (!list.length) return
+    hush()
+    const steps = list.flatMap((w) => this.detourSteps(w.id))
+    this.run = { id: REVIEW_ID, steps, i: 0, st: this.freshStep(), detoured: true }
+    this.test = null
+    this.celebrate = null
+    this.ui.panel = 'lesson'
+    sfx('step')
+    this.enterStep()
+    this.emit()
+  }
+
+  private freshStep(): StepState {
+    return { picked: null, attempts: 0, complete: false, skipped: false, hints: 0 }
+  }
+
+  /** Slip in a retelling of a weak idea from an earlier chapter, once per lesson. */
+  private maybeDetour() {
+    const run = this.run
+    if (!run || run.detoured || run.id === REVIEW_ID) return
+    const lesson = lessonById(run.id)
+    if (lesson.test || run.i !== 1) return
+    const chapter = sectionIndex(run.id)
+    const due = this.weakList()
+      .filter((w) => w.stage === 'weak' && w.chapter < chapter)
+      .sort((a, b) => b.misses - a.misses)[0]
+    if (!due) return
+    run.detoured = true
+    run.steps.splice(run.i, 0, ...this.detourSteps(due.id))
+  }
+
+  private enterStep() {
+    this.maybeDetour()
+    const step = this.step
+    if (!step || !this.run) return
+    this.run.st = this.freshStep()
+    const st = this.run.st
+    if (step.kind === 'say') st.complete = true
+    this.ui.view = step.board || step.kind === 'test' ? 'board' : 'market'
+    if (step.asset) this.ui.asset = step.asset
+    this.mission = null
+    this.test = null
+    if (step.kind === 'do') {
+      this.mission = {
+        task: step.task,
+        since: {
+          trades: this.broker.trades.length,
+          t: this.market.t,
+          notes: this.broker.trades.filter((t) => t.note).length,
+          orders: this.broker.orders.map((o) => o.id),
+          asset: this.ui.asset,
+        },
+        done: false,
+      }
+      this.checkMission()
+    }
+    if (step.kind === 'test') {
+      const sc = SCENARIOS[step.scenario]
+      this.test = new TestRun(sc, this.reviewTasks(sectionIndex(this.run.id)))
+      this.testVer = this.test.version
+    }
+    const orig = this.runStep?.orig
+    if (orig !== null && orig !== undefined && this.run.id !== REVIEW_ID) this.lessonState(this.run.id).at = orig
+    this.readAloud(step.kind === 'quiz' ? step.q : step.text)
+  }
+
+  private score(v: number) {
+    const run = this.run
+    const rs = this.runStep
+    if (!run || !rs || rs.orig === null || run.id === REVIEW_ID) return
+    const factor = run.st.hints === 0 ? 1 : run.st.hints === 1 ? 0.85 : 0.7
+    const ls = this.lessonState(run.id)
+    ls.scores[rs.orig] = Math.max(ls.scores[rs.orig] ?? 0, v * factor)
+  }
+
+  useHint() {
+    const run = this.run
+    const step = this.step
+    if (this.test?.task) {
+      this.test.hint()
+      if (this.test.ts.hints === 2) this.miss(this.test.task.concept)
+      sfx('tap')
+      this.syncTest()
+      return
+    }
+    if (!run || !step || run.st.complete || step.kind === 'say') return
+    run.st.hints = Math.min(2, run.st.hints + 1)
+    if (run.st.hints === 2) this.miss(step.concept)
+    sfx('tap')
+    this.setMood('thinking')
+  }
+
+  /** Hint 2 for the current step: what to point at, cross out or draw. */
+  guide(): (Guide & { eliminate?: number[]; sketch?: string }) | null {
+    const t = this.test?.task
+    if (t && this.test!.ts.hints >= 2) {
+      const g = t.guide?.(this.test!) ?? {}
+      const out: Guide & { eliminate?: number[]; sketch?: string } = { spot: g.spot, formula: g.formula }
+      if ((t.kind === 'pick' || t.kind === 'message') && t.options.length > 2) out.eliminate = halfWrong(t.options.length, t.answer)
+      if (t.concept && (t.kind === 'pick' || t.kind === 'message' || t.kind === 'number')) out.sketch = CONCEPT[t.concept]?.sketch
+      return out
+    }
+    const step = this.step
+    if (!this.run || !step || this.run.st.hints < 2) return null
+    const out: Guide & { eliminate?: number[]; sketch?: string } = { ...(step.guide ?? {}) }
+    if (step.kind === 'quiz' && step.options.length > 2) out.eliminate = halfWrong(step.options.length, step.answer)
+    if (step.concept && step.kind === 'quiz') out.sketch = CONCEPT[step.concept]?.sketch
+    if (step.kind === 'try' && !out.spot) out.spot = ['board']
+    return out
+  }
+
+  hintText(): string | null {
+    const t = this.test?.task
+    if (t && this.test!.ts.hints >= 1) return t.hint ?? (t.concept ? CONCEPT[t.concept]?.remind : null) ?? null
+    const step = this.step
+    if (!this.run || !step || this.run.st.hints < 1 || step.kind === 'say') return null
+    return step.hint ?? (step.concept ? CONCEPT[step.concept]?.remind : null) ?? null
+  }
+
+  nextStep() {
+    const run = this.run
+    const step = this.step
+    if (!run || !step || !run.st.complete) return
+    if (step.kind === 'say') this.score(1)
+    if (run.i >= run.steps.length - 1) {
+      this.finishLesson()
+      return
+    }
+    run.i++
+    sfx('step')
+    this.enterStep()
+    this.emit()
+  }
+
+  prevStep() {
+    const run = this.run
+    if (!run || run.i === 0) return
+    run.i--
+    this.enterStep()
+    const rs = this.runStep
+    if (rs && rs.step.kind !== 'say' && rs.orig !== null && run.id !== REVIEW_ID && (this.lessonState(run.id).scores[rs.orig] ?? 0) > 0) {
+      run.st.complete = true
+      if (rs.step.kind === 'quiz') run.st.picked = rs.step.answer
+      if (this.mission) this.mission.done = true
+      if (rs.step.kind === 'test') this.test = null
+    }
+    sfx('tap')
+    this.emit()
+  }
+
+  answer(i: number) {
+    const run = this.run
+    const rs = this.runStep
+    const step = this.step
+    if (!run || !rs || !step || step.kind !== 'quiz' || run.st.complete) return
+    run.st.picked = i
+    if (i === step.answer) {
+      run.st.complete = true
+      this.score(run.st.attempts === 0 ? 1 : run.st.attempts === 1 ? 0.6 : 0.4)
+      sfx('correct')
+      this.setMood(run.st.attempts === 0 ? 'excited' : 'happy')
+      if (run.st.attempts === 0 && run.st.hints < 2) {
+        if (rs.detour) {
+          const w = this.weak[rs.detour]
+          if (w) w.stage = 'retold'
+          if (run.id === REVIEW_ID && w) delete this.weak[rs.detour]
+        } else this.proved(step.concept)
+      }
+      this.readAloud('Yes! ' + step.why)
+    } else {
+      if (run.st.attempts === 0) this.miss(step.concept, run.id === REVIEW_ID ? this.currentChapter() : sectionIndex(run.id))
+      run.st.attempts++
+      sfx('wrong')
+      this.setMood('worried')
+    }
+    this.emit()
+  }
+
+  boardDone() {
+    const run = this.run
+    const step = this.step
+    if (!run || !step || step.kind !== 'try' || run.st.complete) return
+    run.st.complete = true
+    this.score(1)
+    sfx('correct')
+    this.setMood('excited')
+    this.emit()
+  }
+
+  skipStep() {
+    const run = this.run
+    const step = this.step
+    if (!run || !step || run.st.complete) return
+    if (step.kind !== 'try' && step.kind !== 'do') return
+    run.st.complete = true
+    run.st.skipped = true
+    this.score(0.5)
+    this.miss(step.concept)
+    this.nextStep()
+  }
+
+  // ───────────── chapter tests ─────────────
+  private syncTest() {
+    const t = this.test
+    if (!t) return
+    this.testVer = t.version
+    if (t.finished && this.run && !this.run.st.complete && this.step?.kind === 'test') this.finishTest()
+    this.emit()
+  }
+
+  /** Called by the test panel after a task is closed: learn from how it went. */
+  testNext() {
+    const t = this.test
+    if (!t?.task || !t.ts.done) return
+    const task = t.task
+    const good = t.ts.earned >= 1 && t.ts.hints < 2
+    const chapter = this.run ? sectionIndex(this.run.id) : this.currentChapter()
+    if (!good) this.miss(task.concept, chapter)
+    else if (task.review && task.concept) delete this.weak[task.concept]
+    else this.proved(task.concept, chapter)
+    sfx(good ? 'correct' : 'step')
+    t.next()
+    this.syncTest()
+  }
+
+  testAnswer(fn: (t: TestRun) => void) {
+    const t = this.test
+    if (!t) return
+    fn(t)
+    if (t.task && t.ts.done) {
+      const ok = t.ts.earned >= 1
+      sfx(ok ? 'correct' : 'wrong')
+      this.setMood(ok ? 'excited' : 'worried')
+    }
+    this.syncTest()
+  }
+
+  private finishTest() {
+    const t = this.test!
+    const run = this.run!
+    const chapter = sectionIndex(run.id)
+    for (const line of t.lines) if (!line.ok) this.miss(line.concept, chapter)
+    run.st.complete = true
+    this.score(t.score)
+    this.setMood(t.score >= 0.8 ? 'proud' : t.score >= 0.5 ? 'happy' : 'worried')
+    sfx(t.score >= 0.6 ? 'profit' : 'step')
+  }
+
+  private finishLesson() {
+    const run = this.run!
+    if (run.id === REVIEW_ID) {
+      this.run = null
+      this.ui.view = 'market'
+      this.ui.panel = 'home'
+      sfx('light')
+      this.setMood('proud')
+      this.note(
+        this.weakList().length ? 'Review done! A few ideas still need practice — they’ll come back later.' : 'Review done! Every tricky idea is fixed now. 🔥',
+        'proud',
+      )
+      this.emit()
+      return
+    }
+    const lesson = lessonById(run.id)
+    const sec = SECTIONS[sectionIndex(run.id)]
+    const before = this.sectionMastery(sec.id)
+    const ls = this.lessonState(run.id)
+    const wasDone = ls.done
+    ls.done = true
+    ls.at = 0
+    const m = this.lessonMastery(run.id)
+    ls.best = Math.max(ls.best, m)
+    const unlocked: Tool[] = []
+    for (const tool of lesson.unlocks ?? []) {
+      if (!this.tools.has(tool)) {
+        this.tools.add(tool)
+        unlocked.push(tool)
+      }
+    }
+    if (unlocked.includes('candles')) this.ui.chartMode = 'candles'
+    if (unlocked.includes('rsi')) this.ui.overlays.rsi = true
+    if (unlocked.includes('levels')) this.ui.overlays.levels = true
+    this.celebrate = { lesson: run.id, mastery: m, secBefore: wasDone ? -1 : before, secAfter: this.sectionMastery(sec.id), unlocked }
+    this.run = null
+    this.mission = null
+    this.test = null
+    this.ui.view = 'market'
+    this.ui.panel = 'home'
+    sfx('light')
+    this.setMood('proud')
+    if (unlocked.length) window.setTimeout(() => coachUnlock(this, unlocked), 1400)
+    this.save()
+    this.emit()
+  }
+
+  nextUp() {
+    return nextLesson((id) => !!this.lessons[id]?.done)
+  }
+
+  // ───────────── missions ─────────────
+  checkMission() {
+    const ms = this.mission
+    const run = this.run
+    if (!ms || ms.done || !run) return
+    const b = this.broker
+    const newTrades = b.trades.slice(ms.since.trades)
+    const newOrders = b.orders.filter((o) => !ms.since.orders.includes(o.id))
+    const bought = (pred: (id: string) => boolean) =>
+      newTrades.some((t) => t.side === 'buy' && pred(t.asset)) || newOrders.some((o) => o.type === 'open-buy' && pred(o.asset))
+    let ok = false
+    switch (ms.task) {
+      case 'buy-any':
+        ok = bought(() => true)
+        break
+      case 'buy-stock':
+        ok = bought((id) => ASSET[id].kind === 'stock')
+        break
+      case 'buy-crypto':
+        ok = bought((id) => ASSET[id].kind === 'crypto')
+        break
+      case 'buy-fund':
+        ok = bought((id) => !!ASSET[id].fund)
+        break
+      case 'sell-any':
+        ok = newTrades.some((t) => t.side === 'sell') || newOrders.some((o) => o.type === 'open-sell')
+        break
+      case 'limit-buy':
+        ok = newOrders.some((o) => o.type === 'limit') || newTrades.some((t) => t.via === 'limit')
+        break
+      case 'stop-loss':
+        ok = b.orders.some((o) => o.type === 'stop') || newTrades.some((t) => t.via === 'stop')
+        break
+      case 'take-profit':
+        ok = b.orders.some((o) => o.type === 'tp') || newTrades.some((t) => t.via === 'tp')
+        break
+      case 'diversify':
+        ok = Object.keys(b.holdings).length >= 3
+        break
+      case 'dca': {
+        const days = new Map<string, Set<number>>()
+        for (const t of newTrades)
+          if (t.side === 'buy') {
+            const s = days.get(t.asset) ?? new Set<number>()
+            s.add(Math.floor(t.t / DAY))
+            days.set(t.asset, s)
+          }
+        ok = [...days.values()].some((s) => s.size >= 2)
+        break
+      }
+      case 'note':
+        ok = b.trades.filter((t) => t.note).length > ms.since.notes
+        break
+      case 'watch-day':
+        ok = this.market.t - ms.since.t >= DAY
+        break
+      case 'open-crypto':
+        ok = ASSET[this.ui.asset].kind === 'crypto' && this.ui.asset !== ms.since.asset
+        break
+      case 'small-bet':
+        ok = newTrades.some(
+          (t) => t.side === 'buy' && t.usd <= t.equityBefore * 0.12 + 0.01 && b.orders.some((o) => o.asset === t.asset && o.type === 'stop'),
+        )
+        break
+    }
+    if (ok) {
+      ms.done = true
+      run.st.complete = true
+      this.score(1)
+      window.setTimeout(() => {
+        sfx('correct')
+        this.setMood('excited')
+      }, 350)
+    }
+  }
+
+  // ───────────── asking Wick ─────────────
+  ask(text: string) {
+    const q = text.trim()
+    if (!q) return
+    if (q === '__journal') return this.set({ panel: 'journal' })
+    if (q === '__review') return this.openReview()
+    if (q.startsWith('__asset:')) {
+      this.selectAsset(q.slice(8))
+      return this.set({ view: 'market' })
+    }
+    this.chat.push({ from: 'me', text: q })
+    const reply = brainAnswer(this, q)
+    this.chat.push({ from: 'wick', text: reply.text, links: reply.links })
+    if (this.chat.length > 40) this.chat.splice(0, this.chat.length - 40)
+    this.ui.panel = 'chat'
+    this.setMood(reply.mood ?? 'happy')
+    this.readAloud(reply.text)
+    sfx('tap')
+    this.emit()
+  }
+
+  /** Total P/L of the pocket since the last fresh start, as a fraction. */
+  pocketChange(): number {
+    return this.broker.equity(this.market) / START_CASH - 1
+  }
+}
+
+/** For hint 2 on a multiple-choice question: cross out about half of the wrong answers. */
+function halfWrong(n: number, answer: number): number[] {
+  const wrong = [...Array(n).keys()].filter((i) => i !== answer)
+  return wrong.slice(0, Math.max(1, Math.ceil(wrong.length / 2)) + (wrong.length > 2 ? 0 : -0))
+}
+
+export const store = new Store()
+export type { Store }
+
+export function useStore(ch: Channel = 'ui') {
+  return useSyncExternalStore(
+    (fn) => store.subscribe(ch, fn),
+    () => store.ver[ch],
+  )
+}
