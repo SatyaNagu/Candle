@@ -616,8 +616,14 @@ class Store {
   }
 
   openLesson(id: string, sound = true) {
-    if (this.lessonLocked(id)) {
+    if (!this.chapterUnlocked(sectionIndex(id))) {
       this.lockedNote(sectionIndex(id))
+      return
+    }
+    const blocker = this.lessonBlocker(id)
+    if (blocker) {
+      sfx('wrong')
+      this.note(`🔒 “${lessonById(id).title}” opens after “${blocker.title}”. Lessons unlock one by one — finish that one first.`, 'thinking', blocker.id)
       return
     }
     hush()
@@ -979,8 +985,18 @@ class Store {
     return this.chapterUnlocked(i - 1) && Math.round(this.sectionMastery(SECTIONS[i - 1].id) * 100) >= UNLOCK_AT * 100
   }
 
+  /** Locked if its chapter is locked, or an earlier lesson in the chapter is not finished yet. */
   lessonLocked(id: string) {
-    return !this.chapterUnlocked(sectionIndex(id))
+    return !this.chapterUnlocked(sectionIndex(id)) || !!this.lessonBlocker(id)
+  }
+
+  /** The earlier lesson you must finish before this one opens. Finished lessons always stay open. */
+  lessonBlocker(id: string): Lesson | null {
+    if (this.lessons[id]?.done) return null
+    const sec = SECTIONS[sectionIndex(id)]
+    const k = sec.lessons.findIndex((l) => l.id === id)
+    for (let j = 0; j < k; j++) if (!this.lessons[sec.lessons[j].id]?.done) return sec.lessons[j]
+    return null
   }
 
   unlockedCount() {

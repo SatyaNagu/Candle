@@ -4399,3 +4399,21 @@ b {
   color: var(--faint);
   font-size: 12px;
 }
+
+/* Lessons open one by one. */
+.pc.locked .pc-body {
+  opacity: 0.45;
+}
+.pc.locked .pc-wick {
+  opacity: 0.4;
+}
+.pc-lock {
+  position: absolute;
+  top: -6px;
+  font-size: 8px;
+  opacity: 0.75;
+}
+.pc.locked:hover .pc-body {
+  transform: none;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}

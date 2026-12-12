@@ -26,7 +26,7 @@ npm run dev      # opens Candle in your browser at http://localhost:5181
 
 Basics · Charts · Orders · Risk · Strategies · Stocks · Crypto · Tips & mind
 
-Chapter 1 is open; every next chapter unlocks when the one before it reaches **75% mastery**. If you finish a chapter below 75%, the Journey shows a meter and points you to your weakest lesson to retake. A “← Journey” bar sits at the top of every lesson, so you can step out at any time and Continue later from the same step. Answer options are shuffled every time a question appears.
+Chapter 1 is open; every next chapter unlocks when the one before it reaches **75% mastery**, and inside a chapter the lessons open one by one (finished lessons always stay open for retakes). If you finish a chapter below 75%, the Journey shows a meter and points you to your weakest lesson to retake. A “← Journey” bar sits at the top of every lesson, so you can step out at any time and Continue later from the same step. Answer options are shuffled every time a question appears.
 
 Every lesson has something to *do*: 32 interactive boards (build a candle, set a stop on a falling market, size a trade, spot a scam, race DCA against a lump sum…) and missions on the live market (buy a slice of Bitcoin, set a safety stop, diversify, write in your journal).
 

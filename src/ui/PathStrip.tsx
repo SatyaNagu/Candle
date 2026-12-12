@@ -33,11 +33,12 @@ export function PathStrip() {
                   const isNext = next?.id === l.id
                   const weak = weakBy.get(l.id)
                   const state = ls?.done ? 'lit' : ls?.scores.length ? 'started' : 'unlit'
+                  const blocker = !locked ? store.lessonBlocker(l.id) : null
                   return (
                     <button
                       key={l.id}
                       data-lesson={l.id}
-                      className={`pc ${state} ${l.test ? 'boss' : ''} ${isNext ? 'next' : ''} ${running === l.id ? 'running' : ''} ${store.celebrate?.lesson === l.id ? 'just-lit' : ''}`}
+                      className={`pc ${state} ${l.test ? 'boss' : ''} ${isNext ? 'next' : ''} ${running === l.id ? 'running' : ''} ${store.celebrate?.lesson === l.id ? 'just-lit' : ''} ${blocker ? 'locked' : ''}`}
                       onClick={() => store.openLesson(l.id)}
                       aria-label={`${l.title}: ${Math.round(mastery * 100)}% mastered`}
                     >
@@ -46,6 +47,7 @@ export function PathStrip() {
                         <i style={{ height: `${Math.max(state === 'unlit' ? 0 : 8, mastery * 100)}%` }} />
                       </span>
                       {isNext && <span className="pc-flame" />}
+                      {blocker && <span className="pc-lock" aria-hidden>🔒</span>}
                       {state === 'lit' && <span className="pc-lit" style={{ animationDelay: `${-((l.id.charCodeAt(l.id.length - 1) * 37) % 1600)}ms` }} />}
                       {l.test && <span className="pc-trophy">🏆</span>}
                       {weak && <span className="pc-weak" />}
@@ -56,6 +58,7 @@ export function PathStrip() {
                         </span>
                         {weak && <span className="pc-tip-weak">Wick will re-teach: {weak.join(', ')}</span>}
                         {locked && <span className="pc-tip-weak">🔒 Opens when {SECTIONS[si - 1].title} reaches 75%</span>}
+                        {blocker && <span className="pc-tip-weak">🔒 Opens after “{blocker.title}”</span>}
                       </span>
                     </button>
                   )
