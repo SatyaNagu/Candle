@@ -229,45 +229,84 @@ function Journey() {
           const open = s.lessons.find((l) => !store.lessons[l.id]?.done) ?? s.lessons[0]
           const locked = !store.chapterUnlocked(i)
           const prevM = i > 0 ? store.sectionMastery(SECTIONS[i - 1].id) : 1
+          const nextId = !locked ? s.lessons.find((l) => !store.lessons[l.id]?.done && !store.lessonLocked(l.id))?.id : undefined
+          const lockedCount = s.lessons.filter((l) => store.lessonLocked(l.id)).length
+          const shake = (el: HTMLElement) => {
+            el.classList.remove('nope')
+            void el.offsetWidth
+            el.classList.add('nope')
+          }
           return (
-            <button
+            <div
               key={s.id}
               data-chapter={s.id}
               className={`chapter ${i === current && !locked ? 'now' : ''} ${lit === s.lessons.length ? 'done' : ''} ${locked ? 'locked' : ''}`}
-              onClick={(e) => {
-                if (locked) {
-                  const el = e.currentTarget
-                  el.classList.remove('nope')
-                  void el.offsetWidth
-                  el.classList.add('nope')
-                }
-                store.openLesson(open.id)
-              }}
               onPointerMove={locked ? undefined : tilt}
               onPointerLeave={locked ? undefined : untilt}
               style={{ animationDelay: `${i * 45}ms` }}
-              aria-label={locked ? `Chapter ${i + 1}, ${s.title}: locked` : `Chapter ${i + 1}, ${s.title}: ${Math.round(m * 100)}% mastered`}
             >
-              <div className="ch-ring">
-                <Ring value={locked ? 0 : m} />
-                <b className="num">{locked ? '🔒' : `${Math.round(m * 100)}%`}</b>
+              <button
+                className="ch-main"
+                onClick={(e) => {
+                  if (locked) shake(e.currentTarget.parentElement!)
+                  store.openLesson(open.id)
+                }}
+                aria-label={locked ? `Chapter ${i + 1}, ${s.title}: locked` : `Chapter ${i + 1}, ${s.title}: ${Math.round(m * 100)}% mastered`}
+              >
+                <div className="ch-ring">
+                  <Ring value={locked ? 0 : m} />
+                  <b className="num">{locked ? '🔒' : `${Math.round(m * 100)}%`}</b>
+                </div>
+                <div className="ch-text">
+                  <span className="ch-num">Chapter {i + 1}</span>
+                  <b>{s.title}</b>
+                  <span className="quiet">{s.kid}</span>
+                  {locked ? (
+                    <span className="ch-count lock">
+                      Opens at 75% of {SECTIONS[i - 1].title}
+                      {store.chapterUnlocked(i - 1) && <> · {Math.round(prevM * 100)}% now</>}
+                    </span>
+                  ) : (
+                    <span className="ch-count">
+                      {lit} of {s.lessons.length} lessons{lockedCount > 0 && <span className="quiet"> · {lockedCount} locked</span>}
+                    </span>
+                  )}
+                </div>
+              </button>
+              <div className="ch-lessons" aria-label={`${s.title} lessons`}>
+                {s.lessons.map((l, k) => {
+                  const ls = store.lessons[l.id]
+                  const lLocked = store.lessonLocked(l.id)
+                  const done = !!ls?.done
+                  const started = !done && !!ls?.scores.length
+                  const isNext = l.id === nextId
+                  const lm = store.lessonMastery(l.id)
+                  const state = lLocked ? 'locked' : done ? 'done' : isNext ? 'next' : started ? 'started' : 'open'
+                  const label = `${k + 1}. ${l.title} — ${
+                    lLocked ? (locked ? 'chapter locked' : l.test ? 'opens when all lessons are done' : 'locked') : done ? `${Math.round(lm * 100)}% mastered` : isNext ? 'next up' : 'open'
+                  }`
+                  return (
+                    <button
+                      key={l.id}
+                      className={`ml ml-${state} ${l.test ? 'ml-test' : ''}`}
+                      title={label}
+                      aria-label={label}
+                      onClick={(e) => {
+                        if (lLocked) shake(e.currentTarget)
+                        store.openLesson(l.id)
+                      }}
+                    >
+                      <span className="ml-body">
+                        <i style={{ height: `${done ? Math.max(30, lm * 100) : started ? Math.max(15, lm * 100) : 0}%` }} />
+                      </span>
+                      {done && !l.test && <span className="ml-flame" />}
+                      {isNext && <span className="ml-flame big" />}
+                      {lLocked ? <span className="ml-icon">🔒</span> : l.test ? <span className="ml-icon">🏆</span> : null}
+                    </button>
+                  )
+                })}
               </div>
-              <div className="ch-text">
-                <span className="ch-num">Chapter {i + 1}</span>
-                <b>{s.title}</b>
-                <span className="quiet">{s.kid}</span>
-                {locked ? (
-                  <span className="ch-count lock">
-                    Opens at 75% of {SECTIONS[i - 1].title}
-                    {store.chapterUnlocked(i - 1) && <> · {Math.round(prevM * 100)}% now</>}
-                  </span>
-                ) : (
-                  <span className="ch-count">
-                    {lit} of {s.lessons.length} lessons
-                  </span>
-                )}
-              </div>
-            </button>
+            </div>
           )
         })}
       </div>

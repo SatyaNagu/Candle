@@ -4417,3 +4417,109 @@ b {
   transform: none;
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
+
+/* Chapter cards: the main area opens the chapter; mini candles show every lesson. */
+.chapter {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.ch-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  border-radius: 12px;
+}
+.ch-lessons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 2px 0 0 4px;
+}
+.ml {
+  position: relative;
+  width: 15px;
+  height: 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 5px;
+  transition: transform 160ms var(--ease);
+}
+.ml:hover {
+  transform: translateY(-2px);
+}
+.ml:active {
+  transform: scale(0.92);
+}
+.ml-body {
+  position: relative;
+  width: 100%;
+  height: 20px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1.2px var(--line);
+}
+.ml-body i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, #8ff5cb, #2fcf8f);
+}
+.ml-started .ml-body i {
+  background: linear-gradient(180deg, #ffd27a, #ff9f4a);
+}
+.ml-done .ml-body {
+  box-shadow: inset 0 0 0 1.2px rgba(69, 230, 168, 0.5);
+}
+.ml-next .ml-body {
+  box-shadow: inset 0 0 0 1.5px var(--flame), 0 0 10px -2px rgba(255, 162, 74, 0.8);
+}
+.ml-locked .ml-body {
+  opacity: 0.4;
+}
+.ml-test {
+  width: 21px;
+}
+.ml-flame {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 5px;
+  height: 8px;
+  margin-left: -2.5px;
+  border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+  background: radial-gradient(circle at 50% 72%, #fff6d6, #ffc36b 45%, #ff8a4a 80%);
+  box-shadow: 0 0 6px rgba(255, 170, 80, 0.9);
+  animation: flicker 1.6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.ml-flame.big {
+  top: -3px;
+  width: 7px;
+  height: 11px;
+  margin-left: -3.5px;
+}
+.ml-icon {
+  position: absolute;
+  top: 8px;
+  font-size: 9px;
+  line-height: 1;
+}
+.ml-test .ml-icon {
+  top: 9px;
+  font-size: 11px;
+}
+.ml-locked .ml-icon {
+  opacity: 0.8;
+}
+.ml.nope {
+  animation: shake 380ms var(--ease);
+}
+.chapter.locked .ch-lessons {
+  opacity: 0.6;
+}
