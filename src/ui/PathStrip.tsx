@@ -58,7 +58,12 @@ export function PathStrip() {
                         </span>
                         {weak && <span className="pc-tip-weak">Wick will re-teach: {weak.join(', ')}</span>}
                         {locked && <span className="pc-tip-weak">🔒 Opens when {SECTIONS[si - 1].title} reaches 75%</span>}
-                        {blocker && <span className="pc-tip-weak">🔒 Opens after “{blocker.title}”</span>}
+                        {blocker &&
+                          (l.test ? (
+                            <span className="pc-tip-weak">🔒 Opens when all {s.title} lessons are done ({store.lessonsLeftBeforeTest(l.id).length} to go)</span>
+                          ) : (
+                            <span className="pc-tip-weak">🔒 Opens after “{blocker.title}”</span>
+                          ))}
                       </span>
                     </button>
                   )

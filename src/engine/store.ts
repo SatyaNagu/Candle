@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { Market, DAY, minutesToOpen, STEP } from './market'
 import { Broker, START_CASH, type Trade } from './broker'
 import { ASSET } from './assets'
-import { LESSONS, lessonById, SECTIONS, nextLesson, sectionIndex } from '../lessons'
+import { LESSONS, lessonById, SECTIONS, nextLesson, sectionIndex, sectionOf } from '../lessons'
 import type { Guide, Lesson, Mission, Step, Tool } from '../lessons/types'
 import { sfx, setMuted } from '../fx/sound'
 import { fx } from '../fx/embers'
@@ -623,7 +623,15 @@ class Store {
     const blocker = this.lessonBlocker(id)
     if (blocker) {
       sfx('wrong')
-      this.note(`🔒 “${lessonById(id).title}” opens after “${blocker.title}”. Lessons unlock one by one — finish that one first.`, 'thinking', blocker.id)
+      const lesson = lessonById(id)
+      if (lesson.test) {
+        const left = this.lessonsLeftBeforeTest(id)
+        this.note(
+          `🏆 The ${sectionOf(id).title} test opens when every ${sectionOf(id).title} lesson is done — ${left.length} to go${left.length <= 3 ? `: ${left.map((l) => `“${l.title}”`).join(', ')}.` : `. Next up: “${blocker.title}”.`}`,
+          'thinking',
+          blocker.id,
+        )
+      } else this.note(`🔒 “${lesson.title}” opens after “${blocker.title}”. Lessons unlock one by one — finish that one first.`, 'thinking', blocker.id)
       return
     }
     hush()
@@ -992,11 +1000,18 @@ class Store {
 
   /** The earlier lesson you must finish before this one opens. Finished lessons always stay open. */
   lessonBlocker(id: string): Lesson | null {
-    if (this.lessons[id]?.done) return null
     const sec = SECTIONS[sectionIndex(id)]
+    // A chapter test always needs every lesson of its chapter finished — even to retake it.
+    if (lessonById(id).test) return sec.lessons.find((l) => l.id !== id && !this.lessons[l.id]?.done) ?? null
+    if (this.lessons[id]?.done) return null
     const k = sec.lessons.findIndex((l) => l.id === id)
     for (let j = 0; j < k; j++) if (!this.lessons[sec.lessons[j].id]?.done) return sec.lessons[j]
     return null
+  }
+
+  /** Lessons in a chapter that still need finishing before its test opens. */
+  lessonsLeftBeforeTest(testId: string): Lesson[] {
+    return SECTIONS[sectionIndex(testId)].lessons.filter((l) => l.id !== testId && !this.lessons[l.id]?.done)
   }
 
   unlockedCount() {
