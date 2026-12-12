@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Mood } from '../engine/store'
+import { voiceLevel } from '../fx/voice'
 
 // Wick: a little flame. Its colour, size and face follow its mood, and its
 // eyes follow your pointer.
@@ -48,7 +49,11 @@ export function Wick({ mood = 'idle', size = 64, talking = false }: { mood?: Moo
       setMouth(false)
       return
     }
-    const iv = window.setInterval(() => setMouth((m) => !m), 140)
+    // With the real voice, the mouth follows how loud Wick is; otherwise it flaps.
+    const iv = window.setInterval(() => {
+      const lv = voiceLevel()
+      setMouth((m) => (lv === null ? !m : lv > 0.035))
+    }, 70)
     return () => window.clearInterval(iv)
   }, [talking])
 

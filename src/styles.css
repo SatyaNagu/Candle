@@ -4523,3 +4523,60 @@ b {
 .chapter.locked .ch-lessons {
   opacity: 0.6;
 }
+
+/* Lifelike voice */
+.mini-ring {
+  --p: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(var(--flame) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.12) 0);
+  -webkit-mask: radial-gradient(circle, transparent 3.5px, #000 4px);
+  mask: radial-gradient(circle, transparent 3.5px, #000 4px);
+}
+.voice-menu {
+  width: 300px;
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+}
+.voice-menu .eyebrow.sub {
+  margin-top: 10px;
+  color: var(--quiet);
+}
+.voice-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.voice-get {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+  background: linear-gradient(120deg, rgba(255, 162, 74, 0.16), rgba(255, 162, 74, 0.04));
+  box-shadow: inset 0 0 0 1px rgba(255, 162, 74, 0.45);
+  transition: background 160ms;
+}
+.voice-get:hover {
+  background: linear-gradient(120deg, rgba(255, 162, 74, 0.24), rgba(255, 162, 74, 0.08));
+}
+.voice-get b {
+  color: var(--flame-hi);
+}
+.voice-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 4px;
+}
+.voice-loading .bar i {
+  background: linear-gradient(90deg, #ff9f4a, #ffd27a);
+}
+.voice-forget {
+  margin-top: 6px;
+  text-align: left;
+  color: var(--quiet);
+}

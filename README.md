@@ -8,10 +8,27 @@ Everything runs on your own computer. No accounts, no internet needed, no real m
 
 ```bash
 npm install      # first time only
+npm run voice:get  # first time only: puts Wick's lifelike voice into the project (~115 MB)
 npm run dev      # opens Candle in your browser at http://localhost:5181
 ```
 
 `npm run build` makes a normal `dist/` folder if you ever want to host it somewhere.
+
+## Wick's lifelike voice
+
+Wick can speak with **Kokoro**, an open-source neural voice (Apache-2.0) that runs inside the browser — no server, no account, no paid service.
+
+- `npm run voice:get` downloads the model once (Kokoro-82M, 92 MB) and copies seven voices and the speech engine (21 MB) into `public/`. They are kept out of git because of their size; run it again after cloning.
+- The site serves these files itself, so a hosted Candle never asks Hugging Face or a CDN for anything.
+- A visitor's browser fetches the voice only when they turn on **Read aloud**, in the background with a progress ring; until it's ready Wick uses the normal browser voice, then switches over by himself. Phones in data-saver mode don't fetch it unless asked.
+- It's kept in the browser's storage for this site and removed automatically after 7 days without Read aloud (or straight away from the voice menu).
+- Wick prepares the next lesson lines while you read, so most lines play instantly; the voice runs on the graphics card (WebGPU) where available.
+- Hosting: serve the site with these headers so the voice can use several processor cores (`public/_headers` already sets them on Netlify and Cloudflare Pages):
+
+  ```
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  ```
 
 ## What's inside
 
