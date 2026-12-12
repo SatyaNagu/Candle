@@ -1,4 +1,4 @@
-import { store, useStore, REVIEW_ID } from '../engine/store'
+import { store, useStore, REVIEW_ID, UNLOCK_AT } from '../engine/store'
 import { LiveMarket, CoachBubble } from './Market'
 import { TestStage } from './TestStage'
 import { BoardHost } from '../boards'
@@ -73,10 +73,7 @@ function LessonCanvas() {
     <div className="canvas" key={run.id + run.i}>
       <div className="canvas-glow" aria-hidden />
       <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={128} talking={store.speaking} />
-      <span className="eyebrow">
-        {review ? 'Review' : `${sectionOf(run.id).title} · step ${run.i + 1} of ${run.steps.length}`}
-        {rs.detour && ' · a new way to see it'}
-      </span>
+      <span className="eyebrow">{rs.detour ? `${CONCEPT[rs.detour]?.name} · a new way to see it` : review ? 'Review' : lesson!.sum}</span>
       <h2>{review ? 'Practice your tricky ideas' : lesson!.title}</h2>
       {run.id === 'b1' && !sketch ? (
         <div className="pretend">
@@ -181,22 +178,47 @@ function untilt(e: React.PointerEvent<HTMLElement>) {
 
 /** Home: where you are in the course, and one clear next step. */
 function Journey() {
-  const next = store.nextUp()
+  const plan = store.plan()
+  const next = plan.lesson
   const current = next ? sectionIndex(next.id) : -1
   const first = !Object.values(store.lessons).some((l) => l.scores.length)
+  const improving = plan.kind === 'improve' && plan.locked !== undefined
+  const needSec = improving ? SECTIONS[plan.locked! - 1] : null
+  const needM = needSec ? store.sectionMastery(needSec.id) : 0
   return (
     <div className="journey">
       <div className="journey-hero">
         <div className="canvas-glow" aria-hidden />
         <HeroCandle mastery={store.overall()} />
         <div className="jh-text">
-          <span className="eyebrow">{first ? 'Welcome to Candle' : next ? `Chapter ${current + 1} · ${SECTIONS[current].title}` : 'Graduate 🎓'}</span>
-          <h2>{next ? (first ? 'Let’s learn trading together' : next.title) : 'Every candle is lit!'}</h2>
-          <p className="quiet">{next ? `Next you’ll learn ${next.sum}.` : 'Retake any lesson to reach 100%, or keep practising in the Trade room.'}</p>
-          {next && (
-            <button className="btn next" onClick={() => store.openLesson(next.id)} style={{ ['--p' as string]: store.lessonMastery(next.id) }}>
-              <span>{first ? 'Start the first lesson' : store.lessons[next.id]?.scores.length ? 'Continue' : next.test ? 'Start the chapter test' : 'Start'} →</span>
-            </button>
+          {improving && needSec && next ? (
+            <>
+              <span className="eyebrow">🔒 Chapter {plan.locked! + 1} · {SECTIONS[plan.locked!].title} is locked</span>
+              <h2>Get {needSec.title} to 75%</h2>
+              <div className="unlock-meter" aria-label={`${Math.round(needM * 100)}% of 75%`}>
+                <i style={{ width: `${Math.min(100, (needM / UNLOCK_AT) * 100)}%` }} />
+                <b className="num">
+                  {Math.round(needM * 100)}% <span className="quiet">/ 75%</span>
+                </b>
+              </div>
+              <p className="quiet">
+                Your weakest lesson is “{next.title}” ({Math.round(store.lessonMastery(next.id) * 100)}%). Retake it to raise the chapter and open the next one.
+              </p>
+              <button className="btn next" onClick={() => store.openLesson(next.id)} style={{ ['--p' as string]: needM / UNLOCK_AT }}>
+                <span>Retake “{next.title}” →</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="eyebrow">{first ? 'Welcome to Candle' : next ? `Chapter ${current + 1} · ${SECTIONS[current].title}` : 'Graduate 🎓'}</span>
+              <h2>{next ? (first ? 'Let’s learn trading together' : next.title) : 'Every candle is lit!'}</h2>
+              <p className="quiet">{next ? `Next you’ll learn ${next.sum}.` : 'Retake any lesson to reach 100%, or keep practising in the Trade room.'}</p>
+              {next && (
+                <button className="btn next" onClick={() => store.openLesson(next.id)} style={{ ['--p' as string]: store.lessonMastery(next.id) }}>
+                  <span>{first ? 'Start the first lesson' : store.lessons[next.id]?.scores.length ? 'Continue' : next.test ? 'Start the chapter test' : 'Start'} →</span>
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -205,26 +227,45 @@ function Journey() {
           const m = store.sectionMastery(s.id)
           const lit = s.lessons.filter((l) => store.lessons[l.id]?.done).length
           const open = s.lessons.find((l) => !store.lessons[l.id]?.done) ?? s.lessons[0]
+          const locked = !store.chapterUnlocked(i)
+          const prevM = i > 0 ? store.sectionMastery(SECTIONS[i - 1].id) : 1
           return (
             <button
               key={s.id}
-              className={`chapter ${i === current ? 'now' : ''} ${lit === s.lessons.length ? 'done' : ''}`}
-              onClick={() => store.openLesson(open.id)}
-              onPointerMove={tilt}
-              onPointerLeave={untilt}
+              data-chapter={s.id}
+              className={`chapter ${i === current && !locked ? 'now' : ''} ${lit === s.lessons.length ? 'done' : ''} ${locked ? 'locked' : ''}`}
+              onClick={(e) => {
+                if (locked) {
+                  const el = e.currentTarget
+                  el.classList.remove('nope')
+                  void el.offsetWidth
+                  el.classList.add('nope')
+                }
+                store.openLesson(open.id)
+              }}
+              onPointerMove={locked ? undefined : tilt}
+              onPointerLeave={locked ? undefined : untilt}
               style={{ animationDelay: `${i * 45}ms` }}
+              aria-label={locked ? `Chapter ${i + 1}, ${s.title}: locked` : `Chapter ${i + 1}, ${s.title}: ${Math.round(m * 100)}% mastered`}
             >
               <div className="ch-ring">
-                <Ring value={m} />
-                <b className="num">{Math.round(m * 100)}%</b>
+                <Ring value={locked ? 0 : m} />
+                <b className="num">{locked ? '🔒' : `${Math.round(m * 100)}%`}</b>
               </div>
               <div className="ch-text">
                 <span className="ch-num">Chapter {i + 1}</span>
                 <b>{s.title}</b>
                 <span className="quiet">{s.kid}</span>
-                <span className="ch-count">
-                  {lit} of {s.lessons.length} lessons
-                </span>
+                {locked ? (
+                  <span className="ch-count lock">
+                    Opens at 75% of {SECTIONS[i - 1].title}
+                    {store.chapterUnlocked(i - 1) && <> · {Math.round(prevM * 100)}% now</>}
+                  </span>
+                ) : (
+                  <span className="ch-count">
+                    {lit} of {s.lessons.length} lessons
+                  </span>
+                )}
               </div>
             </button>
           )
@@ -247,8 +288,27 @@ export function Stage() {
   else if (step.kind === 'do') body = <MissionCard />
   else if (step.focus) body = <LessonChart focus={step.focus} />
   else body = <LessonCanvas />
+  const run = store.run
   return (
     <section className={`stage glass stage-${mode}`} aria-label={mode === 'trade' ? 'Trade room' : 'Lesson'}>
+      {mode === 'learn' && run && (
+        <nav className="crumbs" aria-label="Where you are">
+          <button className="crumb-home" onClick={() => store.leaveLesson()} data-guide="journey">
+            <span aria-hidden>←</span> Journey
+          </button>
+          <span className="crumb-sep" aria-hidden>
+            /
+          </span>
+          <span className="crumb">{run.id === REVIEW_ID ? 'Review' : `Chapter ${sectionIndex(run.id) + 1} · ${sectionOf(run.id).title}`}</span>
+          <span className="crumb-sep" aria-hidden>
+            /
+          </span>
+          <b className="crumb now">{run.id === REVIEW_ID ? 'Tricky ideas' : lessonById(run.id).title}</b>
+          <span className="crumb-step num">
+            step {run.i + 1} of {run.steps.length}
+          </span>
+        </nav>
+      )}
       <div className="stage-inner" style={{ viewTransitionName: 'stage' }}>
         {body}
       </div>

@@ -3,7 +3,7 @@ import { Market, DAY, minutesToOpen, STEP } from './market'
 import { Broker, START_CASH, type Trade } from './broker'
 import { ASSET } from './assets'
 import { LESSONS, lessonById, SECTIONS, nextLesson, sectionIndex } from '../lessons'
-import type { Guide, Mission, Step, Tool } from '../lessons/types'
+import type { Guide, Lesson, Mission, Step, Tool } from '../lessons/types'
 import { sfx, setMuted } from '../fx/sound'
 import { fx } from '../fx/embers'
 import { speak, hush, setVoice, onSpeaking } from '../fx/voice'
@@ -80,6 +80,8 @@ interface StepState {
   complete: boolean
   skipped: boolean
   hints: number
+  /** The order the answer options are shown in (shuffled every time). */
+  order: number[]
 }
 
 interface MissionState {
@@ -89,6 +91,8 @@ interface MissionState {
 }
 
 const SAVE_KEY = 'candle.save.v1'
+/** How much of a chapter you must master before the next one opens. */
+export const UNLOCK_AT = 0.75
 export const REVIEW_ID = '__review'
 
 type Channel = 'ui' | 'market'
@@ -140,6 +144,7 @@ class Store {
   private noteTimer = 0
   private testVer = 0
   private resetting = false
+  private openAtStart = 1
 
   constructor() {
     this.load()
@@ -611,7 +616,12 @@ class Store {
   }
 
   openLesson(id: string, sound = true) {
+    if (this.lessonLocked(id)) {
+      this.lockedNote(sectionIndex(id))
+      return
+    }
     hush()
+    this.openAtStart = this.unlockedCount()
     const lesson = lessonById(id)
     const ls = this.lessonState(id)
     const steps: RunStep[] = lesson.steps.map((step, k) => ({ step, orig: k }))
@@ -622,6 +632,22 @@ class Store {
     this.ui.panel = 'lesson'
     if (sound) sfx('step')
     this.enterStep()
+    this.emit()
+  }
+
+  /** Step out of a lesson to the Journey. Your place is kept, so Continue picks up where you left. */
+  leaveLesson() {
+    if (!this.run) return
+    hush()
+    const wasTest = !!this.test && !this.test.finished
+    this.run = null
+    this.mission = null
+    this.test = null
+    this.celebrate = null
+    this.ui.panel = 'home'
+    this.ui.mode = 'learn'
+    if (wasTest) this.note('The chapter test will start fresh when you come back to it. 🏁', 'thinking')
+    sfx('tap')
     this.emit()
   }
 
@@ -641,7 +667,7 @@ class Store {
   }
 
   private freshStep(): StepState {
-    return { picked: null, attempts: 0, complete: false, skipped: false, hints: 0 }
+    return { picked: null, attempts: 0, complete: false, skipped: false, hints: 0, order: [] }
   }
 
   /** Slip in a retelling of a weak idea from an earlier chapter, once per lesson. */
@@ -666,6 +692,7 @@ class Store {
     this.run.st = this.freshStep()
     const st = this.run.st
     if (step.kind === 'say') st.complete = true
+    if (step.kind === 'quiz') st.order = shuffled(step.options.length)
     // Lessons happen on the Learn screen; missions wait until you open the Trade room yourself.
     if (step.kind !== 'do') this.ui.mode = 'learn'
     if (step.asset) this.ui.asset = step.asset
@@ -884,6 +911,8 @@ class Store {
 
   private finishLesson() {
     const run = this.run!
+    // Compare with when the lesson began: on a retake, mastery rises step by step.
+    const openBefore = this.openAtStart
     if (run.id === REVIEW_ID) {
       this.run = null
       this.ui.mode = 'learn'
@@ -926,12 +955,71 @@ class Store {
     later(() => fx('lit', lesson.id), 220)
     this.setMood('proud')
     if (unlocked.length) window.setTimeout(() => (coachUnlock(this, unlocked), fx('unlock')), 1400)
+    const openAfter = this.unlockedCount()
+    if (openAfter > openBefore) {
+      const sec = SECTIONS[openAfter - 1]
+      window.setTimeout(
+        () => {
+          sfx('unlock')
+          this.note(`🔓 Chapter ${openAfter} · ${sec.title} is unlocked! You got the chapter before it past 75%. ${sec.kid} — let’s go!`, 'excited')
+          fx('unlock', sec.id)
+        },
+        unlocked.length ? 5200 : 1500,
+      )
+    }
     this.save()
     this.emit()
   }
 
+  // ───────────── chapter locks ─────────────
+  /** A chapter opens once the chapter before it reaches 75% mastery. */
+  chapterUnlocked(i: number): boolean {
+    if (i <= 0) return true
+    // Use the same rounded percent the screen shows, so "75%" always means open.
+    return this.chapterUnlocked(i - 1) && Math.round(this.sectionMastery(SECTIONS[i - 1].id) * 100) >= UNLOCK_AT * 100
+  }
+
+  lessonLocked(id: string) {
+    return !this.chapterUnlocked(sectionIndex(id))
+  }
+
+  unlockedCount() {
+    let n = 0
+    while (n < SECTIONS.length && this.chapterUnlocked(n)) n++
+    return n
+  }
+
+  /** The lesson with the lowest mastery in a chapter: the quickest way to raise it. */
+  weakestIn(chapter: number) {
+    return [...SECTIONS[chapter].lessons].sort((a, b) => this.lessonMastery(a.id) - this.lessonMastery(b.id))[0]
+  }
+
+  /** What to do next: a new lesson, or — while the next chapter is locked — the lesson to retake. */
+  plan(): { lesson: Lesson | null; kind: 'new' | 'improve' | 'done'; locked?: number } {
+    const first = nextLesson((id) => !!this.lessons[id]?.done)
+    if (!first) return { lesson: null, kind: 'done' }
+    const ci = sectionIndex(first.id)
+    if (this.chapterUnlocked(ci)) return { lesson: first, kind: 'new' }
+    const open = this.unlockedCount() - 1
+    return { lesson: this.weakestIn(open), kind: 'improve', locked: open + 1 }
+  }
+
   nextUp() {
-    return nextLesson((id) => !!this.lessons[id]?.done)
+    return this.plan().lesson
+  }
+
+  /** Wick explains why a chapter is closed and what opens it. */
+  lockedNote(ci: number) {
+    const open = this.unlockedCount() - 1
+    const prev = SECTIONS[open]
+    const m = Math.round(this.sectionMastery(prev.id) * 100)
+    const weakest = this.weakestIn(open)
+    sfx('wrong')
+    this.note(
+      `🔒 Chapter ${ci + 1} · ${SECTIONS[ci].title} is still locked. The next chapter opens when Chapter ${open + 1} · ${prev.title} reaches 75% mastery — it’s at ${m}% now. Retaking “${weakest.title}” is the quickest way up.`,
+      'thinking',
+      weakest.id,
+    )
   }
 
   // ───────────── missions ─────────────
@@ -1036,6 +1124,16 @@ class Store {
   pocketChange(): number {
     return this.broker.equity(this.market) / START_CASH - 1
   }
+}
+
+/** 0..n-1 in a random order, so answers never sit in the same place twice. */
+export function shuffled(n: number): number[] {
+  const a = [...Array(n).keys()]
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
 }
 
 /** Run after React has drawn the change, so celebrations find their spot on screen. */

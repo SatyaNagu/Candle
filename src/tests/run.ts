@@ -218,7 +218,7 @@ export class TestRun {
   cp = 0
   checkpoints: Checkpoint[]
   task: Task | null = null
-  ts = { picked: null as number | null, value: null as number | null, done: false, earned: 0, hints: 0 }
+  ts = { picked: null as number | null, value: null as number | null, done: false, earned: 0, hints: 0, order: [] as number[] }
   results: TaskResult[] = []
   finished = false
   lines: GradeLine[] = []
@@ -304,8 +304,18 @@ export class TestRun {
     const cp = this.checkpoints[this.cp]
     if (cp && cp.at <= this.i) {
       this.task = cp.make ? cp.make(this) : cp.task!
-      this.ts = { picked: null, value: null, done: false, earned: 0, hints: 0 }
+      this.ts = { picked: null, value: null, done: false, earned: 0, hints: 0, order: [] }
       if (this.task.kind === 'level') this.ts.value = this.price
+      // Answer options are shuffled every time, so position never gives the answer away.
+      if (this.task.kind === 'pick' || this.task.kind === 'message') {
+        const n = this.task.options.length
+        const a = [...Array(n).keys()]
+        for (let i = n - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[a[i], a[j]] = [a[j], a[i]]
+        }
+        this.ts.order = a
+      }
       this.playing = false
       return true
     }

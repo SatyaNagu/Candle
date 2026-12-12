@@ -2707,8 +2707,7 @@ b {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px 4px;
-  padding-right: 320px;
+  padding: 10px 18px 4px;
 }
 .t-emoji {
   font-size: 28px;
@@ -2814,7 +2813,6 @@ b {
 }
 .board-title {
   margin: 4px 0 0;
-  padding-right: 280px;
   font-family: var(--display);
   font-size: 26px;
   font-weight: 600;
@@ -4283,4 +4281,121 @@ b {
 .stage-learn .coach {
   top: auto;
   bottom: 14px;
+}
+
+/* ───────────────────────── chapter locks ───────────────────────── */
+.chapter.locked {
+  background: rgba(255, 255, 255, 0.015);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  cursor: not-allowed;
+}
+.chapter.locked .ch-text b,
+.chapter.locked .ch-text .quiet,
+.chapter.locked .ch-num {
+  opacity: 0.45;
+}
+.chapter.locked .ch-ring b {
+  font-size: 18px;
+  filter: grayscale(0.3);
+}
+.chapter.locked::after {
+  display: none;
+}
+.chapter.locked:hover {
+  transform: none;
+  background: rgba(255, 255, 255, 0.025);
+}
+.ch-count.lock {
+  color: var(--lilac);
+}
+.chapter.nope {
+  animation: shake 380ms var(--ease);
+}
+.unlock-meter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(360px, 100%);
+}
+.unlock-meter::before {
+  content: '';
+  flex: 1;
+  height: 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.unlock-meter i {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 10px;
+  margin-top: -5px;
+  max-width: calc(100% - 92px);
+  border-radius: 99px;
+  background: linear-gradient(90deg, #ff9f4a, #ffd27a);
+  box-shadow: 0 0 14px rgba(255, 162, 74, 0.6);
+  transition: width 900ms var(--ease);
+}
+.unlock-meter b {
+  width: 82px;
+  text-align: right;
+  font-size: 15px;
+}
+.path-sec.locked .path-candles {
+  opacity: 0.35;
+  filter: grayscale(0.6);
+}
+.path-label b.lock {
+  font-size: 11px;
+}
+
+/* Where you are, and the way back to the Journey. */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px 0;
+  font-size: 13px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.crumb-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 800;
+  color: var(--flame-hi);
+  background: rgba(255, 162, 74, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 162, 74, 0.35);
+  transition: all 180ms var(--ease);
+}
+.crumb-home:hover {
+  background: rgba(255, 162, 74, 0.18);
+  transform: translateX(-2px);
+}
+.crumb-home:active {
+  transform: scale(0.95);
+}
+.crumb-sep {
+  color: var(--faint);
+}
+.crumb {
+  color: var(--quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb.now {
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crumb-step {
+  margin-left: auto;
+  padding-left: 10px;
+  color: var(--faint);
+  font-size: 12px;
 }

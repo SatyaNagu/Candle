@@ -121,8 +121,15 @@ export function answer(s: Store, raw: string): Reply {
   }
 
   if (/(what (should|do|can) i (learn|do|study) next|next lesson|what now|where (do|should) i start|what next)/.test(q)) {
-    const n = s.nextUp()
+    const plan = s.plan()
+    const n = plan.lesson
     if (!n) return { text: 'You\'ve lit every candle! 🎓 You can retake any lesson to push it to 100%, or keep practising with your $100.', mood: 'proud' }
+    if (plan.kind === 'improve')
+      return {
+        text: `The next chapter is locked until this one reaches 75% mastery. The quickest way up: retake "${n.title}" (it's at ${Math.round(s.lessonMastery(n.id) * 100)}%).`,
+        links: [{ label: `Retake: ${n.title}`, lesson: n.id }],
+        mood: 'thinking',
+      }
     return { text: `Next up is "${n.title}" — ${n.sum}`, links: [{ label: `Start: ${n.title}`, lesson: n.id }], mood: 'excited' }
   }
 

@@ -23,8 +23,9 @@ export function PathStrip() {
       <div className="path-scroll">
         {SECTIONS.map((s, si) => {
           const m = store.sectionMastery(s.id)
+          const locked = !store.chapterUnlocked(si)
           return (
-            <div key={s.id} className="path-sec" style={{ ['--lift' as string]: `${si * 3}px` }}>
+            <div key={s.id} className={`path-sec ${locked ? 'locked' : ''}`} style={{ ['--lift' as string]: `${si * 3}px` }}>
               <div className="path-candles">
                 {s.lessons.map((l) => {
                   const ls = store.lessons[l.id]
@@ -54,6 +55,7 @@ export function PathStrip() {
                           {Math.round(mastery * 100)}% mastered{l.test ? ' · chapter test' : ''}
                         </span>
                         {weak && <span className="pc-tip-weak">Wick will re-teach: {weak.join(', ')}</span>}
+                        {locked && <span className="pc-tip-weak">🔒 Opens when {SECTIONS[si - 1].title} reaches 75%</span>}
                       </span>
                     </button>
                   )
@@ -61,7 +63,7 @@ export function PathStrip() {
               </div>
               <div className="path-label">
                 <span>{s.title}</span>
-                <b className="num">{Math.round(m * 100)}%</b>
+                {locked ? <b className="lock">🔒</b> : <b className="num">{Math.round(m * 100)}%</b>}
               </div>
             </div>
           )

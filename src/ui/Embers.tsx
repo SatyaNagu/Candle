@@ -101,7 +101,7 @@ export function Embers() {
         burstAt(q('.celebrate'), 'gold', 50, 1.4)
       } else if (kind === 'profit') burstAt(q('[data-guide="pocket"]'), 'mint', 40, 1.2)
       else if (kind === 'buy') burstAt(q('[data-guide="t-place-plan"]') ?? q('[data-guide="t-buy"]'), 'flame', 18, 0.8)
-      else if (kind === 'unlock') burstAt(q('.logo'), 'lilac', 40, 1.2)
+      else if (kind === 'unlock') burstAt((detail && q(`[data-chapter="${detail}"]`)) || q('.logo'), detail ? 'gold' : 'lilac', detail ? 70 : 40, detail ? 1.5 : 1.2)
       else if (kind === 'test') burstAt(q('.report-score'), 'gold', 70, 1.6)
     }
     window.addEventListener('candle-fx', onFx)

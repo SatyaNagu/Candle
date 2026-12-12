@@ -22,9 +22,11 @@ npm run dev      # opens Candle in your browser at http://localhost:5181
 - **Wick** — teaches each lesson step by step in simple words (with a “grown-up words” toggle), reads aloud with the best voice your browser has (pick one from the voice menu; Microsoft Edge offers lifelike neural voices like Ava and Andrew, other browsers may only have basic ones), with lively pacing and a lip-synced face, answers questions offline (“what is a spread?”, “how am I doing?”) and comments on your trades as you make them.
 - **Your chart** — the path along the bottom. Every lesson is a candle that fills as you master it; each chapter sits a step higher, so a finished course looks like an uptrend. The logo’s “l” is a candle that fills with your total mastery %.
 
-**8 chapters · 56 lessons**
+**8 chapters · 56 lessons, unlocked in order**
 
 Basics · Charts · Orders · Risk · Strategies · Stocks · Crypto · Tips & mind
+
+Chapter 1 is open; every next chapter unlocks when the one before it reaches **75% mastery**. If you finish a chapter below 75%, the Journey shows a meter and points you to your weakest lesson to retake. A “← Journey” bar sits at the top of every lesson, so you can step out at any time and Continue later from the same step. Answer options are shuffled every time a question appears.
 
 Every lesson has something to *do*: 32 interactive boards (build a candle, set a stop on a falling market, size a trade, spot a scam, race DCA against a lump sum…) and missions on the live market (buy a slice of Bitcoin, set a safety stop, diversify, write in your journal).
 

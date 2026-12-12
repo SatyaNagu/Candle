@@ -162,7 +162,8 @@ function LessonPanel() {
           <Rich text={step.q} />
         </p>
         <div className="options">
-          {step.options.map((o, i) => {
+          {(st.order.length ? st.order : step.options.map((_, k) => k)).map((i, pos) => {
+            const o = step.options[i]
             const picked = st.picked === i
             const right = st.complete && i === step.answer
             const wrongPick = picked && i !== step.answer
@@ -174,7 +175,7 @@ function LessonPanel() {
                 disabled={st.complete || out}
                 onClick={() => store.answer(i)}
               >
-                <span className="opt-key">{String.fromCharCode(65 + i)}</span>
+                <span className="opt-key">{String.fromCharCode(65 + pos)}</span>
                 {o}
               </button>
             )
@@ -359,7 +360,8 @@ function TestPanel() {
             </div>
           )}
           <div className="options">
-            {task.options.map((o, i) => {
+            {(t.ts.order.length ? t.ts.order : task.options.map((_, k) => k)).map((i, pos) => {
+              const o = task.options[i]
               const picked = t.ts.picked === i
               const out = g?.eliminate?.includes(i) && !done
               return (
@@ -369,7 +371,7 @@ function TestPanel() {
                   disabled={done || out}
                   onClick={() => store.testAnswer((r) => r.pick(i))}
                 >
-                  <span className="opt-key">{String.fromCharCode(65 + i)}</span>
+                  <span className="opt-key">{String.fromCharCode(65 + pos)}</span>
                   {o}
                 </button>
               )
@@ -538,9 +540,9 @@ function HomePanel() {
       )}
       {store.ui.mode === 'learn' ? null : next ? (
         <div className="next-card">
-          <span className="eyebrow">Next up · {sectionOf(next.id).title}</span>
+          <span className="eyebrow">{store.plan().kind === 'improve' ? `🔒 Next chapter needs 75% · retake` : `Next up · ${sectionOf(next.id).title}`}</span>
           <h3>{next.title}</h3>
-          <p className="quiet">You’ll learn {next.sum}.</p>
+          <p className="quiet">{store.plan().kind === 'improve' ? `Raise ${sectionOf(next.id).title} to 75% to open the next chapter.` : `You’ll learn ${next.sum}.`}</p>
           <button className="btn next" onClick={() => store.openLesson(next.id)} style={{ ['--p' as string]: store.lessonMastery(next.id) }}>
             <span>{store.lessons[next.id]?.scores.length ? 'Continue' : next.test ? 'Start the test' : 'Start'} →</span>
           </button>
