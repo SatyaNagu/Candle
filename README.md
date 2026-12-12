@@ -39,6 +39,14 @@ Every question, task and even your live trades are linked to an idea. Miss one a
 2. asks about it again — in yet another form — in that chapter’s test,
 3. keeps it on its worry list (and on your chart as a purple dot) until you get it right.
 
+**Know vs Do**
+
+Knowing isn’t enough — Candle also measures how you actually trade. The header reads *Know 81% · Do 64%*: Know is lessons mastered, Do comes from your last practice buys — did you use a safety stop, risk about 2% or less, plan a target or write why, stay calm (no rushing or revenge trades), and keep any one thing under 40% of your money? The candle in the logo fills with what you know; its **flame** grows or shrinks with what you do. The journal explains each habit in a plain sentence with a dot per trade.
+
+**Plan it ✦ (unlocks after the 2% rule lesson)**
+
+A plan-first way to trade: drag where you’d be wrong (🛡) and where you’d take profit (🎯) right on the chart — red and green zones show the trade. Candle works out how much to buy so a wrong call only costs your chosen risk (2% by default), shows the risk-reward, and one press buys with both orders attached.
+
 **Two-stage hints on every step**
 
 - Hint 1 reminds you of the idea in plain words.

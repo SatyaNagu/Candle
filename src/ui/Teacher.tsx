@@ -649,6 +649,42 @@ function HoldButton({ label, onDone, className = '' }: { label: string; onDone: 
   )
 }
 
+/** What you DO: five habits measured on your last practice buys. */
+function Habits() {
+  const hb = store.habits()
+  return (
+    <div className="habits">
+      <div className="habits-head">
+        <div>
+          <span className="eyebrow">Your flame · what you do</span>
+          <p className="quiet small">Knowing is half the job. Your flame (in the logo) grows when you trade like a pro.</p>
+        </div>
+        <b className="num">{hb.score === null ? '—' : Math.round(hb.score * 100) + '%'}</b>
+      </div>
+      {hb.rows.map((r) => (
+        <div key={r.id} className={`habit ${r.learned ? '' : 'locked'}`}>
+          <span className="habit-icon">{r.icon}</span>
+          <div className="habit-text">
+            <b>{r.name}</b>
+            <span className="quiet small">{r.learned ? r.sentence : `Counts after “${lessonById(r.lesson).title}”`}</span>
+          </div>
+          <div className="habit-dots" aria-label={`${Math.round(r.rate * 100)}%`}>
+            {r.marks.map((m, i) => (
+              <i key={i} className={m ? 'ok' : 'no'} />
+            ))}
+          </div>
+          {r.learned && hb.buys >= 2 && r.rate < 0.5 && (
+            <button className="link small" onClick={() => store.openLesson(r.lesson)}>
+              Brush up
+            </button>
+          )}
+        </div>
+      ))}
+      {hb.buys < 2 && <p className="quiet small">Make a couple of practice buys and your flame starts measuring how you trade.</p>}
+    </div>
+  )
+}
+
 function JournalPanel() {
   const b = store.broker
   const trades = [...b.trades].reverse().slice(0, 40)
@@ -663,6 +699,7 @@ function JournalPanel() {
         ← Back
       </button>
       <h3>Your trading journal</h3>
+      <Habits />
       <p className="quiet">
         Sold trades: {wins} wins, {losses} losses · locked-in result <b className={`num ${realized >= 0 ? 'up' : 'down'}`}>{usd(realized, true)}</b>
         {b.dividends > 0 && <> · dividends {usd(b.dividends)}</>}

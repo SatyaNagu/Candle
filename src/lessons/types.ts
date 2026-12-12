@@ -17,7 +17,7 @@ export type Focus =
   | 'volatility'
 
 /** Chart tools and trade controls that appear as you learn them. */
-export type Tool = 'candles' | 'volume' | 'ma' | 'rsi' | 'limit' | 'stop' | 'tp' | 'levels'
+export type Tool = 'candles' | 'volume' | 'ma' | 'rsi' | 'limit' | 'stop' | 'tp' | 'levels' | 'plan'
 
 export type Mission =
   | 'buy-any'

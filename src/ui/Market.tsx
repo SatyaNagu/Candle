@@ -117,7 +117,9 @@ function Ticket() {
   const h = b.holdings[id]
   const amount = store.ui.amount
   const limitOn = store.tools.has('limit')
-  const mode = limitOn ? store.ui.orderMode : 'now'
+  const planOn = store.tools.has('plan')
+  const mode = store.ui.orderMode === 'limit' && !limitOn ? 'now' : store.ui.orderMode === 'plan' && !planOn ? 'now' : store.ui.orderMode
+  const plan = mode === 'plan' ? store.planNumbers() : null
   const fee = amount * a.fee
   const getQty = (amount - fee) / q.ask
   const own = h ? b.value(m, id) : 0
@@ -126,16 +128,40 @@ function Ticket() {
   return (
     <div className="ticket glass">
       <div className="ticket-top">
-        {limitOn && (
+        {(limitOn || planOn) && (
           <div className="seg" data-guide="t-limit">
-            <button className={mode === 'now' ? 'on' : ''} onClick={() => store.set({ orderMode: 'now', limitPrice: null })}>
+            <button className={mode === 'now' ? 'on' : ''} onClick={() => store.set({ orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })}>
               Now
             </button>
-            <button className={mode === 'limit' ? 'on' : ''} onClick={() => store.set({ orderMode: 'limit', limitPrice: q.price * 0.97 })}>
-              At a price
-            </button>
+            {limitOn && (
+              <button className={mode === 'limit' ? 'on' : ''} onClick={() => store.set({ orderMode: 'limit', limitPrice: q.price * 0.97, planStop: null, planTarget: null })}>
+                At a price
+              </button>
+            )}
+            {planOn && (
+              <button className={`plan-tab ${mode === 'plan' ? 'on' : ''}`} data-guide="t-plan" onClick={() => store.startPlan()}>
+                Plan it ✦
+              </button>
+            )}
           </div>
         )}
+        {plan ? (
+          <div className="amount-row">
+            <span className="quiet small">Risk</span>
+            <DragNumber
+              className="amount"
+              guide="t-risk"
+              label="Percent of your pocket to risk"
+              value={store.ui.planRisk}
+              min={0.5}
+              max={5}
+              step={0.5}
+              px={12}
+              format={(v) => v + '%'}
+              onChange={(v) => store.set({ planRisk: v })}
+            />
+          </div>
+        ) : (
         <div className="amount-row">
           <DragNumber
             className="amount"
@@ -158,7 +184,14 @@ function Ticket() {
             <button onClick={() => store.set({ amount: maxCash })}>All</button>
           </div>
         </div>
-        {mode === 'now' ? (
+        )}
+        {plan ? (
+          <div className="trade-btns">
+            <button className="btn buy wide" data-guide="t-place-plan" onClick={() => store.buyPlanned()} disabled={plan.usd < 0.5}>
+              Buy <span className="num">{usd(plan.usd)}</span> with 🛡 + 🎯
+            </button>
+          </div>
+        ) : mode === 'now' ? (
           <div className="trade-btns">
             <button className="btn buy" data-guide="t-buy" onClick={() => store.buy()} disabled={b.cash < 0.5}>
               Buy <span className="num">${amount}</span>
@@ -177,7 +210,19 @@ function Ticket() {
       </div>
       <div className="ticket-bottom">
         <span className="ticket-say">
-          {mode === 'limit'
+          {plan ? (
+            <span className="plan-say">
+              If wrong you lose <b className="down num">{usd(plan.riskUsd)}</b> ({(plan.riskPct * 100).toFixed(1)}% of your pocket)
+              {plan.rr !== null && (
+                <>
+                  {' '}· if right you make <b className="up num">{usd(plan.usd * (plan.rr * plan.fall))}</b> ·{' '}
+                  <b className={`num ${plan.rr >= 2 ? 'up' : 'flame'}`}>1 : {plan.rr.toFixed(1)}</b>
+                </>
+              )}
+              {plan.capped && <> · limited by your cash</>}
+              {!q.open && <> · fills at the opening bell</>}
+            </span>
+          ) : mode === 'limit'
             ? 'Drag the orange line on the chart to pick your price.'
             : !q.open
               ? 'Stocks are closed — your order fills at the opening bell.'
@@ -255,6 +300,14 @@ export function LiveMarket() {
   if (store.ui.orderMode === 'limit' && tools.has('limit')) {
     lines.push({ id: 'limit-ghost', price: store.ui.limitPrice ?? q.price * 0.97, tone: 'flame', label: 'Buy if it drops to', drag: true, dashed: true, guide: 't-limit-line' })
   }
+  let zones: { from: number; to: number; tone: 'up' | 'down' }[] = []
+  if (store.ui.orderMode === 'plan' && tools.has('plan')) {
+    const pn = store.planNumbers()
+    lines.push({ id: 'plan-stop', price: pn.stop, tone: 'down', label: '🛡 Wrong here', drag: true, guide: 'c-plan-stop' })
+    if (pn.target) lines.push({ id: 'plan-target', price: pn.target, tone: 'up', label: '🎯 Take profit here', drag: true, guide: 'c-plan-target' })
+    zones = [{ from: q.ask, to: pn.stop, tone: 'down' }]
+    if (pn.target) zones.push({ from: q.ask, to: pn.target, tone: 'up' })
+  }
   if (preview && preview.id.startsWith('new-')) {
     lines.push({ id: preview.id, price: preview.price, tone: preview.id === 'new-stop' ? 'down' : 'up', label: preview.id === 'new-stop' ? '🛡 Safety stop' : '🎯 Take-profit', drag: false })
   }
@@ -269,6 +322,14 @@ export function LiveMarket() {
   const onDrag = (lid: string, p: number, end: boolean, outside: boolean) => {
     if (lid === 'limit-ghost') {
       store.set({ limitPrice: Math.min(p, q.price * 0.999) })
+      return
+    }
+    if (lid === 'plan-stop') {
+      store.set({ planStop: Math.min(p, q.bid * 0.997) })
+      return
+    }
+    if (lid === 'plan-target') {
+      store.set({ planTarget: Math.max(p, q.ask * 1.003) })
       return
     }
     if (lid === 'new-stop' || lid === 'new-tp') {
@@ -350,6 +411,7 @@ export function LiveMarket() {
           quote={q}
           label={(c) => dayLabel(c.d)}
           entry={entry}
+          zones={zones}
           onDrag={onDrag}
           onZoom={(d) => store.set({ zoom: Math.max(20, Math.min(200, store.ui.zoom + d * 8)) })}
         />

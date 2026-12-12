@@ -28,6 +28,7 @@ export const risk: Section = {
       id: 'r2',
       title: 'How much to bet: the 2% rule',
       sum: 'sizing trades so no loss can sink you',
+      unlocks: ['plan'],
       steps: [
         say('If you have 100 marbles and only bet **2** on each game, you could lose 20 games in a row and still have most of them. Bet 50, and two bad games end your day. 🎯'),
         say(

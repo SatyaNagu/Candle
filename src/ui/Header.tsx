@@ -5,8 +5,11 @@ import { LESSONS } from '../lessons'
 import { START_CASH } from '../engine/broker'
 
 /** The "l" in candle is a candlestick that fills up as you master the course. */
-function Logo({ mastery }: { mastery: number }) {
+/** The wax fills with what you know; the flame burns as brightly as you trade. */
+function Logo({ mastery, flame }: { mastery: number; flame: number | null }) {
   const fill = Math.max(0, Math.min(1, mastery))
+  const f = flame ?? 0.6
+  const flameColor = flame === null ? '#ffa24a' : f >= 0.75 ? '#ffc94d' : f >= 0.45 ? '#ffa24a' : '#a99bff'
   const top = 13
   const h = 25
   return (
@@ -27,7 +30,9 @@ function Logo({ mastery }: { mastery: number }) {
         <g clipPath="url(#logoBody)">
           <rect x="2" y={top + h * (1 - fill)} width="8" height={h * fill} fill="url(#logoFill)" className="logo-fill" />
         </g>
-        <path className="logo-flame" d="M6 0.5 C8.2 3.4 9.2 5.2 8.4 7.4 C7.8 8.8 4.2 8.8 3.6 7.4 C2.8 5.2 3.8 3.4 6 0.5 Z" fill="#ffa24a" opacity={fill > 0 ? 1 : 0.55} />
+        <g style={{ transform: `scale(${0.55 + f * 0.75})`, transformOrigin: '6px 9px', transition: 'transform 900ms cubic-bezier(0.23, 1, 0.32, 1)' }}>
+          <path className="logo-flame" d="M6 0.5 C8.2 3.4 9.2 5.2 8.4 7.4 C7.8 8.8 4.2 8.8 3.6 7.4 C2.8 5.2 3.8 3.4 6 0.5 Z" fill={flameColor} opacity={fill > 0 || flame !== null ? 1 : 0.55} />
+        </g>
       </svg>
       <span>e</span>
     </div>
@@ -43,18 +48,33 @@ export function Header() {
   const ch = eq / START_CASH - 1
   const mastery = store.overall()
   const lit = store.litCount()
+  const hb = store.habits()
   const holdings = Object.keys(b.holdings)
   return (
     <header className="header">
       <div className="brand">
-        <Logo mastery={mastery} />
-        <div className="mastery">
-          <b className="num">{Math.round(mastery * 100)}%</b> mastered
-          <span className="quiet">
+        <Logo mastery={mastery} flame={hb.score} />
+        <button
+          className="mastery"
+          data-guide="know-do"
+          onClick={() => store.set({ panel: store.ui.panel === 'journal' ? 'home' : 'journal' })}
+          title="Know = lessons mastered. Do = how well you trade in practice (stops, small bets, calm, planning, spreading out)."
+        >
+          <span>
+            Know <b className="num">{Math.round(mastery * 100)}%</b>
+          </span>
+          <i className="kd-sep" />
+          <span>
+            Do{' '}
+            <b className={`num ${hb.score === null ? 'quiet' : hb.score >= 0.75 ? 'gold' : hb.score >= 0.45 ? 'flame' : 'lilac'}`}>
+              {hb.score === null ? '—' : Math.round(hb.score * 100) + '%'}
+            </b>
+          </span>
+          <span className="quiet kd-lit">
             {' '}
             · {lit} of {LESSONS.length} candles lit
           </span>
-        </div>
+        </button>
       </div>
       <div className="pocket-row">
         {holdings.map((id) => {

@@ -21,6 +21,19 @@ export const SPEEDS = [
 ]
 
 export type Panel = 'lesson' | 'chat' | 'journal' | 'home'
+
+/** One trading habit, measured on your last practice buys. */
+export interface HabitRow {
+  id: string
+  icon: string
+  name: string
+  sentence: string
+  marks: boolean[]
+  lesson: string
+  concept: string
+  learned: boolean
+  rate: number
+}
 export type Mood = 'idle' | 'happy' | 'worried' | 'excited' | 'thinking' | 'proud'
 
 export interface LessonState {
@@ -105,8 +118,11 @@ class Store {
     amount: 10,
     chartMode: 'line' as 'line' | 'candles',
     overlays: { volume: true, ma: true, rsi: false, levels: false },
-    orderMode: 'now' as 'now' | 'limit',
+    orderMode: 'now' as 'now' | 'limit' | 'plan',
     limitPrice: null as number | null,
+    planStop: null as number | null,
+    planTarget: null as number | null,
+    planRisk: 2,
     zoom: 64,
   }
   ver = { ui: 0, market: 0 }
@@ -226,8 +242,10 @@ class Store {
         this.said = new Set(data.said ?? [])
         this.weak = data.weak ?? {}
         this.chat = data.chat ?? []
-        Object.assign(this.ui, data.ui ?? {}, { panel: 'home', view: 'market', orderMode: 'now', limitPrice: null })
+        Object.assign(this.ui, data.ui ?? {}, { panel: 'home', view: 'market', orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })
         this.ui.overlays = { ...this.ui.overlays, ...(data.ui?.overlays ?? {}) }
+        // Tools added in later versions unlock for lessons already finished.
+        for (const l of LESSONS) if (this.lessons[l.id]?.done) for (const tool of l.unlocks ?? []) this.tools.add(tool)
         return
       } catch {
         /* fall through to a fresh start */
@@ -241,7 +259,7 @@ class Store {
   save() {
     if (this.resetting) return
     this.dirty = false
-    const { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom } = this.ui
+    const { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk } = this.ui
     const data = {
       v: 1,
       market: this.market.toJSON(),
@@ -251,7 +269,7 @@ class Store {
       said: [...this.said],
       weak: this.weak,
       chat: this.chat.slice(-30),
-      ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom },
+      ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk },
     }
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(data))
@@ -317,6 +335,38 @@ class Store {
     if (ok) this.set({ orderMode: 'now', limitPrice: null })
     return ok
   }
+  /** Start planning a trade: a stop and target appear on the chart, sized for the current price. */
+  startPlan() {
+    const q = this.market.quote(this.ui.asset)
+    const daily = ASSET[this.ui.asset].vol
+    const stop = q.bid * (1 - Math.max(0.01, daily * 2))
+    this.set({ orderMode: 'plan', planStop: stop, planTarget: q.ask + 2 * (q.ask - stop), limitPrice: null })
+  }
+
+  /** How much a planned trade should buy so the stop loses only planRisk% of the pocket. */
+  planNumbers() {
+    const q = this.market.quote(this.ui.asset)
+    const stop = this.ui.planStop ?? q.bid * 0.95
+    const target = this.ui.planTarget
+    const eq = this.broker.equity(this.market)
+    const riskUsd = (eq * this.ui.planRisk) / 100
+    const fall = Math.max(0.002, (q.ask - stop) / q.ask)
+    const fee = ASSET[this.ui.asset].fee
+    let usd = riskUsd / (fall + fee * 2)
+    const capped = usd > this.broker.cash
+    usd = Math.max(0, Math.min(usd, this.broker.cash))
+    const realRisk = usd * (fall + fee * 2)
+    const rr = target ? (target - q.ask) / Math.max(1e-9, q.ask - stop) : null
+    return { usd, riskUsd: realRisk, riskPct: realRisk / Math.max(1e-9, eq), rr, stop, target, fall, capped }
+  }
+
+  buyPlanned() {
+    const n = this.planNumbers()
+    const ok = this.broker.buyPlanned(this.market, this.ui.asset, Math.floor(n.usd * 100) / 100, n.stop, n.target)
+    if (ok) this.set({ orderMode: 'now', planStop: null, planTarget: null })
+    return ok
+  }
+
   setExit(type: 'stop' | 'tp', price: number, asset = this.ui.asset) {
     this.broker.setExit(this.market, asset, type, price)
   }
@@ -373,6 +423,50 @@ class Store {
       if (s) speak(s.kind === 'quiz' ? s.q : s.text)
     }
     this.emit()
+  }
+
+  // ───────────── habits: what you DO, measured on your practice trades ─────────────
+  habits(): { score: number | null; rows: HabitRow[]; buys: number } {
+    const b = this.broker
+    const buys = b.trades.filter((t) => t.side === 'buy').slice(-10)
+    const perDay = (t: (typeof buys)[number]) => b.trades.filter((x) => Math.floor(x.t / DAY) === Math.floor(t.t / DAY) && x.t <= t.t).length
+    const defs: { id: string; icon: string; name: string; lesson: string; concept: string; weight: number; ok: (t: (typeof buys)[number]) => boolean; say: (k: number, n: number) => string }[] = [
+      { id: 'protect', icon: '🛡', name: 'Protected', lesson: 'o2', concept: 'stop-loss', weight: 0.25, ok: (t) => !!t.protectedAt, say: (k, n) => `Safety stop on ${k} of your last ${n} buys` },
+      {
+        id: 'size',
+        icon: '⚖️',
+        name: 'Small bets',
+        lesson: 'r2',
+        concept: 'position-size',
+        weight: 0.25,
+        ok: (t) => (t.riskPct !== undefined ? t.riskPct <= 0.026 : t.usd <= t.equityBefore * 0.1),
+        say: (k, n) => `${k} of ${n} buys risked about 2% or less`,
+      },
+      { id: 'plan', icon: '🎯', name: 'Planned', lesson: 's1', concept: 'plan', weight: 0.15, ok: (t) => !!t.targetedAt || !!t.note, say: (k, n) => `${k} of ${n} buys had a target or a written reason` },
+      { id: 'calm', icon: '🐢', name: 'Calm', lesson: 't2', concept: 'revenge', weight: 0.2, ok: (t) => !t.revenge && perDay(t) <= 4, say: (k, n) => `${k} of ${n} buys were calm — no rushing, no revenge` },
+      { id: 'spread', icon: '🧺', name: 'Spread out', lesson: 'r4', concept: 'diversify', weight: 0.15, ok: (t) => (t.share ?? 0) <= 0.4, say: (k, n) => `${k} of ${n} buys kept any one thing under 40% of your money` },
+    ]
+    const rows: HabitRow[] = defs.map((d) => {
+      const marks = buys.map(d.ok)
+      const k = marks.filter(Boolean).length
+      return {
+        id: d.id,
+        icon: d.icon,
+        name: d.name,
+        sentence: buys.length ? d.say(k, buys.length) : 'No practice buys yet',
+        marks,
+        lesson: d.lesson,
+        concept: d.concept,
+        learned: !!this.lessons[d.lesson]?.done,
+        rate: buys.length ? k / buys.length : 0,
+      }
+    })
+    const counted = rows.filter((r) => r.learned)
+    if (buys.length < 2 || !counted.length) return { score: null, rows, buys: buys.length }
+    const w = (id: string) => defs.find((d) => d.id === id)!.weight
+    const total = counted.reduce((s, r) => s + w(r.id), 0)
+    const score = counted.reduce((s, r) => s + r.rate * w(r.id), 0) / total
+    return { score, rows, buys: buys.length }
   }
 
   // ───────────── weak ideas: remember, retell, re-check ─────────────
@@ -462,8 +556,8 @@ class Store {
     const ls = this.lessons[id]
     if (!ls) return 0
     const lesson = lessonById(id)
-    const avg = ls.scores.reduce((s, v) => s + (v || 0), 0) / lesson.steps.length
-    return ls.done ? Math.max(ls.best, avg) : avg
+    const avg = Math.min(1, ls.scores.reduce((s, v) => s + (v || 0), 0) / lesson.steps.length)
+    return Math.min(1, ls.done ? Math.max(ls.best, avg) : avg)
   }
 
   sectionMastery(sectionId: string): number {

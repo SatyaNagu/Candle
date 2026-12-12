@@ -69,6 +69,13 @@ export function coachTrade(s: Store, t: Trade) {
       return
     if (a.kind === 'crypto' && say(s, `Crypto trades all day and all night, even on weekends. 🌙 Stocks take breaks; crypto never sleeps.`, 'happy', 'b8', 'crypto-247'))
       return
+    if (s.tools.has('stop') && !quietFor(25000)) {
+      window.setTimeout(() => {
+        const fresh = s.broker.trades.find((x) => x.id === t.id)
+        if (fresh && !fresh.protectedAt && s.broker.holdings[t.asset])
+          say(s, `No safety stop on that ${a.id} buy yet — your flame is a little smaller until you add one. Drag the 🛡 handle down. 🛡`, 'thinking', 'o2')
+      }, 2500)
+    }
     return
   }
 
@@ -170,6 +177,7 @@ const UNLOCK_TEXT: Record<Tool, string> = {
   limit: 'New trade power: "At a price" orders! Pick the price you want, then wait for it.',
   stop: 'New trade power: safety stops! Drag the 🛡️ handle down from your position line on the chart.',
   tp: 'New trade power: take-profit! Drag the 🎯 handle up from your position line on the chart.',
+  plan: 'New trade power: “Plan it”! Drag where you’d be wrong and where you’d take profit — I’ll work out how much to buy so you only risk 2%.',
 }
 
 export function coachUnlock(s: Store, tools: Tool[]) {

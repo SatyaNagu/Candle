@@ -40,6 +40,8 @@ export interface ChartProps {
   label?: (c: Candle, i: number) => string
   entry?: { price: number; handles: ChartHandle[] } | null
   probe?: { price: number; label: string } | null
+  /** Shaded risk and reward areas for a planned trade. */
+  zones?: { from: number; to: number; tone: 'up' | 'down' }[]
   onPick?: (i: number) => void
   onDrag?: (id: string, price: number, end: boolean, outside: boolean) => void
   onZoom?: (delta: number) => void
@@ -285,7 +287,7 @@ function draw(
     if (c.l < lo) lo = c.l
     if (c.h > hi) hi = c.h
   }
-  const extra = [...(p.lines ?? []).map((l) => l.price), ...(p.band ?? []), ...(p.probe ? [p.probe.price] : [])]
+  const extra = [...(p.lines ?? []).map((l) => l.price), ...(p.band ?? []), ...(p.probe ? [p.probe.price] : []), ...(p.zones ?? []).flatMap((z) => [z.from, z.to])]
   for (const v of extra) {
     if (v < lo && v > lo * 0.7) lo = v
     if (v > hi && v < hi * 1.4) hi = v
@@ -338,6 +340,17 @@ function draw(
     ctx.setLineDash([3, 4])
     ctx.strokeRect(left + 0.5, y(b) + 0.5, right - left, y(a) - y(b))
     ctx.setLineDash([])
+  }
+
+  // A planned trade: red where you'd lose, green where you'd win.
+  for (const z of p.zones ?? []) {
+    const x0 = x(Math.max(first, all.length - 14))
+    const ya = y(Math.max(z.from, z.to))
+    const yb = y(Math.min(z.from, z.to))
+    ctx.fillStyle = z.tone === 'up' ? 'rgba(69,230,168,0.13)' : 'rgba(255,79,123,0.15)'
+    ctx.fillRect(x0, ya, right - x0, yb - ya)
+    ctx.fillStyle = z.tone === 'up' ? 'rgba(69,230,168,0.55)' : 'rgba(255,79,123,0.6)'
+    ctx.fillRect(x0, ya, 2, yb - ya)
   }
 
   // Volume.

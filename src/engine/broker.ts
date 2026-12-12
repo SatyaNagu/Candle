@@ -21,6 +21,8 @@ export interface Order {
   usd: number
   qty: number
   t: number
+  /** A planned trade's safety stop and target, attached when the buy fills. */
+  bracket?: { stop: number; tp: number | null }
 }
 
 export type Via = 'market' | 'limit' | 'stop' | 'tp' | 'open'
@@ -40,6 +42,17 @@ export interface Trade {
   equityBefore: number
   /** The price the stop asked for, when a stop sold (shows gap slippage). */
   wanted?: number
+  // Habit facts, filled in as you trade (used for the "Do" score).
+  /** When a safety stop was put on this buy. */
+  protectedAt?: number
+  /** When a take-profit was put on this buy. */
+  targetedAt?: number
+  /** Share of your money this buy could lose at its stop. */
+  riskPct?: number
+  /** A bigger buy made right after a losing sale. */
+  revenge?: boolean
+  /** Share of your money in this asset right after the buy. */
+  share?: number
 }
 
 export type BrokerEvent =
@@ -171,6 +184,7 @@ export class Broker {
   /** A safety stop or take-profit: one of each per asset, it sells everything held. */
   setExit(m: Market, id: string, type: 'stop' | 'tp', price: number) {
     if (!this.holdings[id]) return
+    this.markHabits(m, id, type, price)
     const old = this.orders.find((o) => o.asset === id && o.type === type)
     if (old) {
       old.price = price
@@ -178,6 +192,39 @@ export class Broker {
       return
     }
     this.addOrder({ asset: id, type, price, usd: 0, qty: 0, t: m.t })
+  }
+
+  /** Buy with a plan: the stop and target are attached as soon as the buy fills. */
+  buyPlanned(m: Market, id: string, usd: number, stop: number, tp: number | null): boolean {
+    usd = Math.min(usd, this.cash)
+    if (usd < MIN_TRADE) {
+      this.emit({ type: 'reject', reason: this.cash < MIN_TRADE ? 'no-cash' : 'too-small' })
+      return false
+    }
+    const q = m.quote(id)
+    if (!q.open) {
+      this.cash -= usd
+      this.addOrder({ asset: id, type: 'open-buy', price: q.ask, usd, qty: 0, t: m.t, bracket: { stop, tp } })
+      return true
+    }
+    this.fillBuy(m, id, usd, q.ask, 'market')
+    this.setExit(m, id, 'stop', stop)
+    if (tp !== null) this.setExit(m, id, 'tp', tp)
+    return true
+  }
+
+  /** Remember on recent buys that they were protected or given a target. */
+  private markHabits(m: Market, id: string, type: 'stop' | 'tp', price: number) {
+    for (let i = this.trades.length - 1; i >= 0; i--) {
+      const t = this.trades[i]
+      if (t.asset !== id) continue
+      if (t.side === 'sell') break
+      if (m.t - t.t > 1440) break
+      if (type === 'stop') {
+        t.protectedAt ??= m.t
+        t.riskPct = Math.max(0, (t.price - price) * t.qty) / Math.max(1e-9, t.equityBefore)
+      } else t.targetedAt ??= m.t
+    }
   }
 
   moveOrder(orderId: string, price: number) {
@@ -215,6 +262,10 @@ export class Broker {
           this.drop(o)
           this.cash += o.usd
           this.fillBuy(m, o.asset, o.usd, q.ask, 'open')
+          if (o.bracket && this.holdings[o.asset]) {
+            this.setExit(m, o.asset, 'stop', Math.min(o.bracket.stop, q.bid * 0.998))
+            if (o.bracket.tp !== null) this.setExit(m, o.asset, 'tp', Math.max(o.bracket.tp, q.bid * 1.002))
+          }
           break
         case 'open-sell':
           this.drop(o)
@@ -292,6 +343,19 @@ export class Broker {
     h.qty += qty
     h.cost += usd
     const trade: Trade = { id: `t${this.seq++}`, t: m.t, asset: id, side: 'buy', qty, price, fee, usd, via, equityBefore: before }
+    const lastSell = [...this.trades].reverse().find((x) => x.side === 'sell')
+    if (lastSell && (lastSell.pnl ?? 0) < 0 && m.t - lastSell.t <= 180) {
+      const lostSize = lastSell.usd - (lastSell.pnl ?? 0)
+      trade.revenge = usd > lostSize * 1.3
+    }
+    trade.share = (h.qty * price) / Math.max(1e-9, before)
+    // Adding to a position that already has a stop or target is protected by it.
+    const stop = this.orders.find((o) => o.asset === id && o.type === 'stop')
+    if (stop) {
+      trade.protectedAt = m.t
+      trade.riskPct = Math.max(0, (price - stop.price) * qty) / Math.max(1e-9, before)
+    }
+    if (this.orders.some((o) => o.asset === id && o.type === 'tp')) trade.targetedAt = m.t
     this.trades.push(trade)
     this.emit({ type: 'trade', trade })
   }
