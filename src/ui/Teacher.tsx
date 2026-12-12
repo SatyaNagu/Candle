@@ -197,16 +197,12 @@ function LessonPanel() {
           <span className="goal-box">{st.complete ? '✓' : ''}</span>
           <span>{step.goal}</span>
         </div>
-        {step.kind === 'try' && store.ui.view !== 'board' && !st.complete && (
-          <button className="link" onClick={() => store.set({ view: 'board' })}>
-            Show the lesson board →
+        {step.kind === 'try' && store.ui.mode !== 'learn' && !st.complete && (
+          <button className="link" onClick={() => store.setMode('learn')}>
+            Back to the lesson board →
           </button>
         )}
-        {step.kind === 'do' && store.ui.view !== 'market' && (
-          <button className="link" onClick={() => store.set({ view: 'market' })}>
-            Go to the live market →
-          </button>
-        )}
+
         {step.pro && st.complete && <p className="quiet small">{step.pro}</p>}
       </>
     )
@@ -540,7 +536,7 @@ function HomePanel() {
           )}
         </div>
       )}
-      {next ? (
+      {store.ui.mode === 'learn' ? null : next ? (
         <div className="next-card">
           <span className="eyebrow">Next up · {sectionOf(next.id).title}</span>
           <h3>{next.title}</h3>
@@ -572,6 +568,16 @@ function HomePanel() {
           </button>
         </div>
       )}
+      {store.ui.mode === 'learn' && !c && !weak.length && (
+        <div className="next-card calm">
+          <span className="eyebrow">Hi! 👋</span>
+          <p>Pick up where you left off, or tap any chapter on the left. Ask me anything below — like “what is a stock?”</p>
+          <button className="link" onClick={() => store.setMode('trade')}>
+            Or practise in the Trade room →
+          </button>
+        </div>
+      )}
+      {store.ui.mode === 'trade' && (
       <div className="sections-mini">
         <span className="eyebrow">Mastery by chapter</span>
         {SECTIONS.map((s) => (
@@ -584,6 +590,7 @@ function HomePanel() {
           </div>
         ))}
       </div>
+      )}
       {store.litCount() > 0 && <HoldButton label="Hold to start the whole course over" onDone={() => store.resetAll()} className="danger-soft quiet-hold" />}
     </div>
   )

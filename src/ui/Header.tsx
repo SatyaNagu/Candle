@@ -76,8 +76,17 @@ export function Header() {
           </span>
         </button>
       </div>
+      <div className="mode-switch" role="tablist" aria-label="Learn or trade">
+        <button role="tab" aria-selected={store.ui.mode === 'learn'} data-guide="mode-learn" className={store.ui.mode === 'learn' ? 'on' : ''} onClick={() => store.setMode('learn')}>
+          <span aria-hidden>📖</span> Learn
+        </button>
+        <button role="tab" aria-selected={store.ui.mode === 'trade'} data-guide="mode-trade" className={store.ui.mode === 'trade' ? 'on' : ''} onClick={() => store.setMode('trade')}>
+          <span aria-hidden>📈</span> Trade
+          {store.step?.kind === 'do' && !store.run?.st.complete && <i className="mode-badge" title="A mission is waiting here" />}
+        </button>
+      </div>
       <div className="pocket-row">
-        {holdings.map((id) => {
+        {store.ui.mode === 'trade' && holdings.map((id) => {
           const h = b.holdings[id]
           const v = b.value(m, id)
           const g = v / h.cost - 1

@@ -111,7 +111,8 @@ class Store {
     asset: 'BTC',
     speed: 1,
     panel: 'home' as Panel,
-    view: 'market' as 'market' | 'board',
+    /** Learn = the calm lesson screen. Trade = the practice market room. */
+    mode: 'learn' as 'learn' | 'trade',
     sound: true,
     voice: false,
     pro: false,
@@ -242,7 +243,7 @@ class Store {
         this.said = new Set(data.said ?? [])
         this.weak = data.weak ?? {}
         this.chat = data.chat ?? []
-        Object.assign(this.ui, data.ui ?? {}, { panel: 'home', view: 'market', orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })
+        Object.assign(this.ui, data.ui ?? {}, { panel: 'home', mode: 'learn', orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })
         this.ui.overlays = { ...this.ui.overlays, ...(data.ui?.overlays ?? {}) }
         // Tools added in later versions unlock for lessons already finished.
         for (const l of LESSONS) if (this.lessons[l.id]?.done) for (const tool of l.unlocks ?? []) this.tools.add(tool)
@@ -296,6 +297,15 @@ class Store {
   }
 
   // ───────────── market controls ─────────────
+  setMode(mode: 'learn' | 'trade') {
+    if (this.ui.mode === mode) return
+    sfx('tap')
+    const go = () => this.set({ mode })
+    const d = document as Document & { startViewTransition?: (cb: () => void) => void }
+    if (d.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.startViewTransition(go)
+    else go()
+  }
+
   selectAsset(id: string) {
     if (this.ui.asset === id) return
     this.ui.asset = id
@@ -637,7 +647,8 @@ class Store {
     this.run.st = this.freshStep()
     const st = this.run.st
     if (step.kind === 'say') st.complete = true
-    this.ui.view = step.board || step.kind === 'test' ? 'board' : 'market'
+    // Lessons happen on the Learn screen; missions wait until you open the Trade room yourself.
+    if (step.kind !== 'do') this.ui.mode = 'learn'
     if (step.asset) this.ui.asset = step.asset
     this.mission = null
     this.test = null
@@ -707,6 +718,7 @@ class Store {
     if (step.kind === 'quiz' && step.options.length > 2) out.eliminate = halfWrong(step.options.length, step.answer)
     if (step.concept && step.kind === 'quiz') out.sketch = CONCEPT[step.concept]?.sketch
     if (step.kind === 'try' && !out.spot) out.spot = ['board']
+    if (step.kind === 'do' && this.ui.mode === 'learn') out.spot = ['mode-trade', ...(out.spot ?? [])]
     return out
   }
 
@@ -851,7 +863,7 @@ class Store {
     const run = this.run!
     if (run.id === REVIEW_ID) {
       this.run = null
-      this.ui.view = 'market'
+      this.ui.mode = 'learn'
       this.ui.panel = 'home'
       sfx('light')
       this.setMood('proud')
@@ -885,7 +897,7 @@ class Store {
     this.run = null
     this.mission = null
     this.test = null
-    this.ui.view = 'market'
+    this.ui.mode = 'learn'
     this.ui.panel = 'home'
     sfx('light')
     this.setMood('proud')
@@ -982,7 +994,7 @@ class Store {
     if (q === '__review') return this.openReview()
     if (q.startsWith('__asset:')) {
       this.selectAsset(q.slice(8))
-      return this.set({ view: 'market' })
+      return this.set({ mode: 'trade' })
     }
     this.chat.push({ from: 'me', text: q })
     const reply = brainAnswer(this, q)

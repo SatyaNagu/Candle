@@ -15,7 +15,7 @@ export function App() {
       const typing = (e.target as HTMLElement).closest('input, textarea')
       if (typing) return
       if (e.key === 'm' || e.key === 'M') store.toggleSound()
-      if (e.key === ' ' && store.ui.view === 'market') {
+      if (e.key === ' ' && store.ui.mode === 'trade') {
         e.preventDefault()
         store.setSpeed(store.ui.speed === 0 ? 1 : 0)
       }
@@ -31,7 +31,7 @@ export function App() {
   const strength = Math.min(1, 0.35 + Math.abs(ch) * 6)
 
   return (
-    <div className="app" style={{ ['--glow' as string]: glow, ['--glow-a' as string]: strength }}>
+    <div className={`app mode-${store.ui.mode}`} style={{ ['--glow' as string]: glow, ['--glow-a' as string]: strength }}>
       <div className="ambient" aria-hidden />
       <Header />
       <main className="main">

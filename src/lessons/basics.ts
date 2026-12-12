@@ -18,13 +18,13 @@ export const basics: Section = {
           { pro: 'Traders buy and sell financial assets (stocks, crypto, funds) aiming to profit from price changes. Investing usually means holding for years; trading means days to months.' },
         ),
         say(
-          'Look at the chart behind me — that line is a price moving, right now. You have **$100 of pretend money** in your pocket (top right). Nothing here is real money, so you can’t break anything. Experiment!',
+          'Look at this chart — that line is a price moving, right now. You have **$100 of pretend money** in your pocket (top right). Nothing here is real money, so you can’t break anything.',
           { focus: 'price' },
         ),
         say(
           'One BIG secret first: **nobody knows the future.** Not me, not experts, not loud people online. Good traders don’t guess better — they **protect themselves** better. You’ll learn how.',
         ),
-        mission('Let’s look around. At the top of the chart there are stocks and coins. **Tap a different crypto coin** (like Ethereum ◆) to see its chart.', 'open-crypto', 'Open another crypto chart', {
+        mission('Time for a peek into the **Trade room** — the place where you practise with your $100. Open it with the **Trade** button at the top, then **tap a different coin** (like Ethereum ◆) in the row above the chart.', 'open-crypto', 'Open the Trade room and look at another coin', {
           concept: 'crypto',
           hint: 'The coins sit in the row above the chart, on the right side: Bitcoin, Ethereum, Solana, MoonPup. Tap one you are not looking at yet.',
           guide: { spot: ['asset-ETH'] },

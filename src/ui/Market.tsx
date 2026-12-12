@@ -245,7 +245,7 @@ function Ticket() {
   )
 }
 
-function CoachBubble() {
+export function CoachBubble() {
   const c = store.coach
   if (!c) return null
   return (
@@ -278,7 +278,7 @@ export function LiveMarket() {
   const candles = m.candles(id)
   const step = store.step
   const tools = store.tools
-  const focus = store.ui.view === 'market' && store.run ? (step?.focus ?? null) : null
+  const focus = store.run ? (step?.focus ?? null) : null
   const candleMode = tools.has('candles') || focus === 'candle' || focus === 'wick' ? store.ui.chartMode === 'candles' || !tools.has('candles') : false
   const showVol = (tools.has('volume') && store.ui.overlays.volume) || focus === 'volume'
   const showMa = (tools.has('ma') && store.ui.overlays.ma) || focus === 'ma'
@@ -415,7 +415,6 @@ export function LiveMarket() {
           onDrag={onDrag}
           onZoom={(d) => store.set({ zoom: Math.max(20, Math.min(200, store.ui.zoom + d * 8)) })}
         />
-        <CoachBubble />
       </div>
       <Clock />
       <Ticket />

@@ -15,9 +15,10 @@ npm run dev      # opens Candle in your browser at http://localhost:5181
 
 ## What's inside
 
-**One screen, three parts**
+**Two rooms, one switch: 📖 Learn and 📈 Trade**
 
-- **The stage** — a live practice market (4 made-up companies + Bitcoin, Ethereum, Solana and a meme coin, all with pretend prices). Time runs from paused to a week per second. Stocks keep real market hours, crypto never sleeps, and news, earnings, dividends and price gaps happen on their own. When a lesson needs a demo, the stage turns into Wick's **lesson board**.
+- **Learn** (where Candle opens) is calm and beginner-friendly: your journey through the 8 chapters with one clear next step, big friendly pictures for each idea, Wick's interactive lesson boards, simple single-purpose charts, and the chapter tests.
+- **Trade** is the practice room: a live market (4 made-up companies + Bitcoin, Ethereum, Solana and a meme coin, all with pretend prices) where you trade your $100. Time runs from paused to a week per second. Stocks keep real market hours, crypto never sleeps, and news, earnings, dividends and price gaps happen on their own. When a lesson has a mission, the Trade tab shows a green dot and you go in when you're ready.
 - **Wick** — teaches each lesson step by step in simple words (with a “grown-up words” toggle), reads aloud if you want, answers questions offline (“what is a spread?”, “how am I doing?”) and comments on your trades as you make them.
 - **Your chart** — the path along the bottom. Every lesson is a candle that fills as you master it; each chapter sits a step higher, so a finished course looks like an uptrend. The logo’s “l” is a candle that fills with your total mastery %.
 
