@@ -6,8 +6,7 @@ import { LESSONS, lessonById, SECTIONS, nextLesson, sectionIndex, sectionOf } fr
 import type { Guide, Lesson, Mission, Step, Tool } from '../lessons/types'
 import { sfx, setMuted } from '../fx/sound'
 import { fx } from '../fx/embers'
-import { speak, hush, setVoice, onSpeaking, prepareNeural, helloWhenReady, prepareLine } from '../fx/voice'
-import { neuralAutoCleanup, onNeural, neuralInfo } from '../fx/neural'
+import { speak, hush, setVoice, onSpeaking } from '../fx/voice'
 import { coachTrade, coachNews, coachDividend, coachReject, coachOrder, coachUnlock } from '../brain/coach'
 import { answer as brainAnswer, type Reply } from '../brain/ask'
 import { CONCEPT } from '../brain/concepts'
@@ -152,12 +151,6 @@ class Store {
     this.wire()
     setMuted(!this.ui.sound)
     setVoice(this.ui.voiceName)
-    neuralAutoCleanup()
-    onNeural(() => {
-      // The moment the real voice is ready, start preparing upcoming lines.
-      if (neuralInfo().state === 'ready') this.prepareAhead()
-      this.emit()
-    })
     onSpeaking((on) => {
       this.speaking = on
       this.emit()
@@ -445,10 +438,7 @@ class Store {
     this.ui.voiceName = name
     setVoice(name)
     this.ui.voice = true
-    if (name.startsWith('kokoro:')) {
-      void prepareNeural(true)
-      helloWhenReady()
-    } else speak('Hi! I’m Wick. This is how I sound now. Shall we learn some trading?', { excited: true })
+    speak('Hi! I’m Wick. This is how I sound now. Shall we learn some trading?', { excited: true })
     this.emit()
   }
 
@@ -463,8 +453,6 @@ class Store {
     this.ui.voice = !this.ui.voice
     if (!this.ui.voice) hush()
     else {
-      // Turning on Read aloud is the moment to fetch the real voice, quietly.
-      void prepareNeural()
       const s = this.step
       if (s) speak(s.kind === 'quiz' ? s.q : s.text)
     }
@@ -746,18 +734,6 @@ class Store {
     const orig = this.runStep?.orig
     if (orig !== null && orig !== undefined && this.run.id !== REVIEW_ID) this.lessonState(this.run.id).at = orig
     this.readAloud(step.kind === 'quiz' ? step.q : step.text)
-    this.prepareAhead()
-  }
-
-  /** While you're on this step, have the lifelike voice prepare what Wick will say next. */
-  private prepareAhead() {
-    if (!this.ui.voice || !this.run) return
-    const step = this.step
-    if (step?.kind === 'quiz') prepareLine('Yes! ' + step.why, { excited: true })
-    for (const rs of this.run.steps.slice(this.run.i + 1, this.run.i + 3)) {
-      const s = rs.step
-      prepareLine(s.kind === 'quiz' ? s.q : s.text)
-    }
   }
 
   private score(v: number) {

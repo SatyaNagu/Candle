@@ -7,13 +7,11 @@
   "scripts": {
     "dev": "vite --open",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "voice:get": "node dev/get-voice.mjs"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/fraunces": "^5.2.5",
-    "kokoro-js": "^1.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

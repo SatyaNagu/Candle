@@ -4,8 +4,7 @@ import { lessonById, sectionOf, lessonNumber, LESSONS, SECTIONS } from '../lesso
 import { CONCEPT } from '../brain/concepts'
 import { Wick } from './Wick'
 import { Sketch } from './Sketch'
-import { canSpeak, voiceList, currentVoiceInfo, onVoices, prepareNeural, chosenVoiceName } from '../fx/voice'
-import { NEURAL_VOICES, neuralInfo, neuralForget, neuralInstalled } from '../fx/neural'
+import { canSpeak, voiceList, currentVoiceInfo, onVoices } from '../fx/voice'
 import { usd, price as fmtPrice, dateOf } from '../engine/format'
 import { ASSET } from '../engine/assets'
 import { dayOf } from '../engine/market'
@@ -780,9 +779,6 @@ function VoiceControl() {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => onVoices(() => force((x) => x + 1)), [])
   useEffect(() => {
-    void neuralInstalled().then(() => force((x) => x + 1))
-  }, [])
-  useEffect(() => {
     if (!open) return
     const close = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false)
@@ -799,8 +795,6 @@ function VoiceControl() {
   const list = voiceList()
   const cur = currentVoiceInfo()
   const lifelike = list.some((v) => v.quality === 'lifelike')
-  const nn = neuralInfo()
-  const chosen = chosenVoiceName()
   return (
     <div className="voice-ctl" ref={box}>
       <button
@@ -808,64 +802,19 @@ function VoiceControl() {
         onClick={() => store.toggleVoice()}
         aria-label={store.ui.voice ? 'Stop reading aloud' : 'Read aloud'}
       >
-        {nn.state === 'loading' ? (
-          <span className="mini-ring" style={{ ['--p' as string]: nn.progress }} aria-hidden />
-        ) : (
-          <span className="wave" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
-        <span className="small">{nn.state === 'loading' && store.ui.voice ? `Real voice ${Math.round(nn.progress * 100)}%` : store.ui.voice ? 'Reading aloud' : 'Read aloud'}</span>
+        <span className="wave" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </span>
+        <span className="small">{store.ui.voice ? 'Reading aloud' : 'Read aloud'}</span>
       </button>
       <button className="icon-btn voice-pick" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Choose Wick's voice">
         <span className="small">{cur?.label ?? 'Voice'}</span> ▾
       </button>
       {open && (
         <div className="voice-menu">
-          {nn.state !== 'missing' && nn.state !== 'unknown' && (
-            <>
-              <span className="eyebrow">Lifelike voices · run on your computer</span>
-              {nn.state === 'idle' || nn.state === 'error' ? (
-                <button className="voice-get" onClick={() => void prepareNeural(true)}>
-                  <b>Get Wick’s real voice</b>
-                  <span className="quiet small">{nn.state === 'error' ? 'It didn’t load — tap to try again.' : 'About 110 MB, once. Loads in the background while you learn.'}</span>
-                </button>
-              ) : nn.state === 'loading' ? (
-                <div className="voice-loading">
-                  <span className="small">Getting Wick’s real voice… {Math.round(nn.progress * 100)}%</span>
-                  <div className="bar">
-                    <i style={{ width: `${Math.max(3, nn.progress * 100)}%` }} />
-                  </div>
-                  <span className="quiet small">Keep learning — Wick switches over by himself.</span>
-                </div>
-              ) : (
-                NEURAL_VOICES.map((v) => {
-                  const name = 'kokoro:' + v.id
-                  const on = cur?.name === name
-                  return (
-                    <button
-                      key={v.id}
-                      className={`voice-row ${on ? 'on' : ''}`}
-                      onClick={() => {
-                        store.chooseVoice(name)
-                        setOpen(false)
-                      }}
-                    >
-                      <span className="voice-name">
-                        <b>{v.label}</b>
-                        <span className="quiet small">{v.note}</span>
-                      </span>
-                      <i className="vq vq-lifelike">lifelike</i>
-                    </button>
-                  )
-                })
-              )}
-              <span className="eyebrow sub">Browser voices</span>
-            </>
-          )}
-          {nn.state === 'missing' && <span className="eyebrow">Wick’s voice</span>}
+          <span className="eyebrow">Wick’s voice</span>
           {list.map((v) => (
             <button
               key={v.name}
@@ -879,17 +828,11 @@ function VoiceControl() {
               <i className={`vq vq-${v.quality}`}>{v.quality}</i>
             </button>
           ))}
-          {!lifelike && nn.state === 'missing' && (
+          {!lifelike && (
             <p className="quiet small">
               This browser only has basic voices. Open Candle in <b>Microsoft Edge</b> (already on Windows) and Wick can use lifelike voices like Ava and Andrew.
             </p>
           )}
-          {nn.state === 'ready' && (
-            <button className="link small voice-forget" onClick={() => void neuralForget()}>
-              Remove the real voice from this computer (it frees about 110 MB)
-            </button>
-          )}
-          {nn.state === 'ready' && chosen && !chosen.startsWith('kokoro:') && <p className="quiet small">Pick a lifelike voice above to switch back to the real voice.</p>}
         </div>
       )}
     </div>
