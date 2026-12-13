@@ -2925,3 +2925,48 @@ h3 {
     max-height: 122px;
   }
 }
+
+/* Scenes you can play with */
+.k-tap {
+  cursor: pointer;
+  transition: filter 200ms var(--ease);
+}
+.k-tap:hover {
+  filter: brightness(1.12) drop-shadow(0 0 10px rgb(var(--flame-rgb) / 0.55));
+}
+.scene.playable:not(.touched) .k-tap {
+  animation: tapglow 1.8s ease-in-out infinite;
+}
+@keyframes tapglow {
+  50% {
+    filter: drop-shadow(0 0 12px rgb(var(--flame-rgb) / 0.75));
+  }
+}
+.scene-hint {
+  position: absolute;
+  left: 50%;
+  top: 2%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--on-flame);
+  background: var(--flame);
+  box-shadow: 0 10px 24px -10px rgb(var(--flame-rgb) / 0.9);
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: opacity 400ms var(--ease), transform 400ms var(--ease);
+  animation: rise 500ms var(--ease) 600ms both;
+}
+.scene.touched .scene-hint {
+  opacity: 0;
+  transform: translate(-50%, -8px);
+}
+.pic-scene .scene-hint {
+  display: none;
+}
