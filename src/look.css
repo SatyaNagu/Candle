@@ -2911,3 +2911,17 @@ h3 {
     0 -14px 24px -6px var(--raise),
     0 0 34px -10px rgb(var(--mint-rgb) / 0.6);
 }
+
+/* Live scenes inside boards */
+.board-scene {
+  display: block;
+  width: 100%;
+  max-height: 150px;
+  overflow: visible;
+  flex: none;
+}
+@media (max-height: 860px) {
+  .board-scene {
+    max-height: 122px;
+  }
+}

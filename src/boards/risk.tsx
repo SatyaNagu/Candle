@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { BasketScene, LeverageScene, SizerScene, StormScene } from './scenes'
 import { type BoardProps, useGoal, Slider, scaler, linePath, Frame, money, pctS } from './kit'
 import { makePath, Rng } from '../engine/rng'
 import { DragNumber } from '../ui/DragNumber'
@@ -189,6 +190,7 @@ export function Storm(props: BoardProps) {
   const x = (i: number) => 12 + (i / 59) * 536
   return (
     <Frame title="🌊 Calm lake or stormy sea?">
+      <StormScene vol={vol} />
       <svg viewBox="0 0 560 240" className="plot">
         <line x1="0" x2="560" y1={s.y(100)} y2={s.y(100)} className="ghost-line" />
         {paths.map((p, k) => (
@@ -231,6 +233,7 @@ export function Sizer(props: BoardProps) {
   const dollars = Math.min(acct, shares * entry)
   return (
     <Frame title="🎯 How much should I buy?">
+      <SizerScene riskPct={riskPct} risk={risk} />
       <div className="sizer">
         <div className="sizer-in">
           <label>
@@ -397,6 +400,7 @@ export function Baskets(props: BoardProps) {
           </button>
         ))}
       </div>
+      <BasketScene picks={sel} shaken={!!sim} worst={sim ? sel.reduce((w, id) => (sim.paths[id][sim.paths[id].length - 1] < sim.paths[w][sim.paths[w].length - 1] ? id : w), sel[0]) : undefined} />
       {sim && s && (
         <>
           <svg viewBox="0 0 560 200" className="plot">
@@ -446,6 +450,7 @@ export function Leverage(props: BoardProps) {
       }
     >
       <Slider label="Leverage" value={lev} min={1} max={50} onChange={(v) => (setLev(v), setT(-1), setBoom(null))} show={`${lev}×`} guide hot={props.hint >= 2} />
+      <LeverageScene lev={lev} boom={liqAt >= 0} value={series.length ? Math.max(0, series[series.length - 1]) : null} />
       <svg viewBox="0 0 560 200" className="plot">
         <line x1="0" x2="560" y1={s.y(100)} y2={s.y(100)} className="ghost-line" />
         <line x1="0" x2="560" y1={s.y(0)} y2={s.y(0)} className="liq-line" />

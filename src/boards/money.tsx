@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { DividendScene, HalvingScene, SnowballScene } from './scenes'
 import { type BoardProps, useGoal, Slider, scaler, linePath, Frame, money, pctS } from './kit'
 import { makePath } from '../engine/rng'
 import { sma } from '../ui/chart/indicators'
@@ -28,6 +29,7 @@ export function Snowball(props: BoardProps) {
   const area = (vals: number[]) => `${linePath(vals, s.x, s.y)} L${s.x(vals.length - 1)},${s.y(0)} L${s.x(0)},${s.y(0)} Z`
   return (
     <Frame title="☃️ Roll the snowball">
+      <SnowballScene years={years} total={series[series.length - 1].v} put={series[series.length - 1].put} />
       <svg viewBox="0 0 560 200" className="plot">
         <path d={area(series.map((p) => p.v))} className="area-up" />
         <path d={area(series.map((p) => p.put))} className="area-quiet" />
@@ -211,6 +213,7 @@ export function Dividend(props: BoardProps) {
   }
   return (
     <Frame title="🐔 The chicken that lays eggs">
+      <DividendScene yearly={yearly} reinvest={reinvest} />
       <Slider label="Shares of Snack Shack (at $40)" value={shares} min={1} max={200} onChange={setShares} />
       <p className="big-num center">
         {Math.round(shares * price).toLocaleString()} dollars of shares → <b className="num up">{money(yearly)}</b> a year in dividends 🥚
@@ -256,6 +259,7 @@ export function Halving(props: BoardProps) {
   const xi = years.indexOf(year)
   return (
     <Frame title="⛏️ The Bitcoin halving">
+      <HalvingScene year={year} reward={rewardAt(year)} />
       <svg viewBox="0 0 560 180" className="plot">
         <line x1="0" x2="560" y1={s.y(21e6)} y2={s.y(21e6)} className="ghost-line" />
         <text x="10" y={s.y(21e6) - 6} className="svg-small">
