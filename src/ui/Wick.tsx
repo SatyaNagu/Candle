@@ -4,12 +4,12 @@ import type { Mood } from '../engine/store'
 // Wick: a little flame. Its colour, size and face follow its mood, and its
 // eyes follow your pointer.
 const FLAME: Record<Mood, [string, string, string]> = {
-  idle: ['#ffe6a3', '#ffa24a', '#ff6f5a'],
-  happy: ['#fff0b8', '#ffb04f', '#ff6f5a'],
-  excited: ['#fff6cf', '#ffc94d', '#ff7a45'],
-  proud: ['#fff6cf', '#ffc94d', '#ff9a3c'],
-  thinking: ['#ffe6c4', '#ff9f6a', '#d9728a'],
-  worried: ['#e8e2ff', '#a99bff', '#7a6ae6'],
+  idle: ['var(--flame-pale)', 'var(--flame)', 'var(--flame-lo)'],
+  happy: ['var(--flame-pale)', 'color-mix(in oklab, var(--flame), var(--flame-hi) 25%)', 'var(--flame-lo)'],
+  excited: ['var(--flame-pale)', 'color-mix(in oklab, var(--flame), var(--flame-hi) 60%)', 'var(--flame-lo)'],
+  proud: ['var(--flame-pale)', 'color-mix(in oklab, var(--flame), var(--flame-hi) 50%)', 'var(--flame)'],
+  thinking: ['var(--flame-pale)', 'color-mix(in oklab, var(--flame), var(--rose) 25%)', 'color-mix(in oklab, var(--flame-lo), var(--lilac) 45%)'],
+  worried: ['var(--lilac-hi)', 'var(--lilac)', 'color-mix(in oklab, var(--lilac), var(--bg) 35%)'],
 }
 
 export function Wick({ mood = 'idle', size = 64, talking = false }: { mood?: Mood; size?: number; talking?: boolean }) {
@@ -82,39 +82,39 @@ export function Wick({ mood = 'idle', size = 64, talking = false }: { mood?: Moo
         {/* eyes */}
         {blink ? (
           <>
-            <path d={`M36 ${eyeY} q5 3 10 0`} stroke="#2a1830" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-            <path d={`M54 ${eyeY} q5 3 10 0`} stroke="#2a1830" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+            <path d={`M36 ${eyeY} q5 3 10 0`} stroke="var(--ink)" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+            <path d={`M54 ${eyeY} q5 3 10 0`} stroke="var(--ink)" strokeWidth="2.6" fill="none" strokeLinecap="round" />
           </>
         ) : (
           <>
-            <ellipse cx={41 + look.x} cy={eyeY} rx="5.2" ry="6.4" fill="#2a1830" />
-            <ellipse cx={59 + look.x} cy={eyeY} rx="5.2" ry="6.4" fill="#2a1830" />
+            <ellipse cx={41 + look.x} cy={eyeY} rx="5.2" ry="6.4" fill="var(--ink)" />
+            <ellipse cx={59 + look.x} cy={eyeY} rx="5.2" ry="6.4" fill="var(--ink)" />
             <circle cx={42.6 + look.x} cy={eyeY - 2.4} r="1.9" fill="#fff" />
             <circle cx={60.6 + look.x} cy={eyeY - 2.4} r="1.9" fill="#fff" />
           </>
         )}
         {sad && (
           <>
-            <path d="M34 66 l9 3" stroke="#2a1830" strokeWidth="2.2" strokeLinecap="round" />
-            <path d="M66 66 l-9 3" stroke="#2a1830" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M34 66 l9 3" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
+            <path d="M66 66 l-9 3" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" />
           </>
         )}
-        {think && <path d="M54 66 q6 -4 12 -1" stroke="#2a1830" strokeWidth="2.2" fill="none" strokeLinecap="round" />}
+        {think && <path d="M54 66 q6 -4 12 -1" stroke="var(--ink)" strokeWidth="2.2" fill="none" strokeLinecap="round" />}
         {/* cheeks */}
-        <ellipse cx="33" cy="87" rx="5" ry="3" fill="#ff5f7e" opacity="0.35" />
-        <ellipse cx="67" cy="87" rx="5" ry="3" fill="#ff5f7e" opacity="0.35" />
+        <ellipse cx="33" cy="87" rx="5" ry="3" fill="var(--rose)" opacity="0.35" />
+        <ellipse cx="67" cy="87" rx="5" ry="3" fill="var(--rose)" opacity="0.35" />
         {/* mouth */}
         {mouth ? (
-          <ellipse cx="50" cy="91" rx="5" ry="4.2" fill="#2a1830" />
+          <ellipse cx="50" cy="91" rx="5" ry="4.2" fill="var(--ink)" />
         ) : sad ? (
-          <path d="M43 94 q7 -6 14 0" stroke="#2a1830" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+          <path d="M43 94 q7 -6 14 0" stroke="var(--ink)" strokeWidth="2.6" fill="none" strokeLinecap="round" />
         ) : think ? (
-          <path d="M45 92 h10" stroke="#2a1830" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M45 92 h10" stroke="var(--ink)" strokeWidth="2.6" strokeLinecap="round" />
         ) : (
-          <path d={mood === 'excited' || mood === 'proud' ? 'M41 88 q9 11 18 0 z' : 'M42 89 q8 7 16 0'} stroke="#2a1830" strokeWidth="2.6" fill={mood === 'excited' || mood === 'proud' ? '#2a1830' : 'none'} strokeLinecap="round" strokeLinejoin="round" />
+          <path d={mood === 'excited' || mood === 'proud' ? 'M41 88 q9 11 18 0 z' : 'M42 89 q8 7 16 0'} stroke="var(--ink)" strokeWidth="2.6" fill={mood === 'excited' || mood === 'proud' ? 'var(--ink)' : 'none'} strokeLinecap="round" strokeLinejoin="round" />
         )}
       </g>
-      <rect x="48.6" y="106" width="2.8" height="8" rx="1.4" fill="#3a2c48" />
+      <rect x="48.6" y="106" width="2.8" height="8" rx="1.4" fill="var(--line)" />
       {(mood === 'excited' || mood === 'proud') && (
         <g className="sparkles" aria-hidden>
           {[
@@ -127,7 +127,7 @@ export function Wick({ mood = 'idle', size = 64, talking = false }: { mood?: Moo
             <path
               key={i}
               d={`M${x} ${y - 5} L${x + 1.4} ${y - 1.4} L${x + 5} ${y} L${x + 1.4} ${y + 1.4} L${x} ${y + 5} L${x - 1.4} ${y + 1.4} L${x - 5} ${y} L${x - 1.4} ${y - 1.4} Z`}
-              fill="#ffe7a6"
+              fill="var(--flame-hi)"
               style={{ animationDelay: `${d}ms`, transformOrigin: `${x}px ${y}px` }}
             />
           ))}

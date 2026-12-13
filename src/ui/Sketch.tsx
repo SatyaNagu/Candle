@@ -1,11 +1,11 @@
 import type { ReactElement } from 'react'
 // Small pictures Wick draws to explain an idea (used by hints and retellings).
-const U = '#45e6a8'
-const D = '#ff4f7b'
-const F = '#ffa24a'
-const L = '#b4a5ff'
-const Q = '#a99db8'
-const T = '#f6f0f8'
+const U = 'var(--mint)'
+const D = 'var(--rose)'
+const F = 'var(--flame)'
+const L = 'var(--lilac)'
+const Q = 'var(--quiet)'
+const T = 'var(--text)'
 
 const txt = (x: number, y: number, s: string, c = Q, size = 9, anchor: 'start' | 'middle' | 'end' = 'middle') => (
   <text x={x} y={y} fill={c} fontSize={size} textAnchor={anchor} fontFamily="Figtree Variable, system-ui" fontWeight={600}>
@@ -35,7 +35,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
         const a1 = ((i + 1) / 10) * Math.PI * 2
         const r = 34
         const p = (a: number) => `${60 + r * Math.cos(a - 1.57)},${48 + r * Math.sin(a - 1.57)}`
-        return <path key={i} d={`M60,48 L${p(a0)} A${r},${r} 0 0,1 ${p(a1)} Z`} fill={i < 2 ? F : '#2c2339'} stroke="#17121c" strokeWidth="1.5" />
+        return <path key={i} d={`M60,48 L${p(a0)} A${r},${r} 0 0,1 ${p(a1)} Z`} fill={i < 2 ? F : 'var(--raise-2)'} stroke="var(--bg)" strokeWidth="1.5" />
       })}
       {txt(150, 44, '2 of 10 slices', F, 11)}
       {txt(150, 60, '= you own 20%')}
@@ -45,7 +45,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
     <>
       {[0, 1, 2, 3].map((i) => (
         <g key={i}>
-          <rect x={10 + i * 52} y={30} width={40} height={34} rx={6} fill="#2c2339" stroke={i === 2 ? D : L} />
+          <rect x={10 + i * 52} y={30} width={40} height={34} rx={6} fill="var(--raise-2)" stroke={i === 2 ? D : L} />
           {txt(30 + i * 52, 51, `#${i + 1}`, T)}
           {i < 3 && <line x1={50 + i * 52} x2={62 + i * 52} y1={47} y2={47} stroke={i >= 1 ? D : L} strokeWidth="2" strokeDasharray={i >= 1 ? '3 3' : undefined} />}
         </g>
@@ -56,7 +56,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
   scale: () => (
     <>
       <line x1="40" x2="180" y1="40" y2="56" stroke={T} strokeWidth="3" />
-      <polygon points="110,48 100,80 120,80" fill="#2c2339" stroke={Q} />
+      <polygon points="110,48 100,80 120,80" fill="var(--raise-2)" stroke={Q} />
       {txt(50, 30, '🙋🙋🙋 buyers', U, 10)}
       {txt(170, 46, 'sellers 🙋', D, 10)}
       {txt(110, 96, 'more buyers → price goes UP ↑', F)}
@@ -64,7 +64,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ),
   cake: () => (
     <>
-      <circle cx="60" cy="50" r="34" fill="#2c2339" stroke={Q} />
+      <circle cx="60" cy="50" r="34" fill="var(--raise-2)" stroke={Q} />
       <path d="M60,50 L60,16 A34,34 0 0,1 72,18 Z" fill={F} />
       {txt(150, 44, '$10 of a $50,000 coin', F, 10)}
       {txt(150, 60, '= a 0.0002 slice')}
@@ -72,11 +72,11 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ),
   percent: () => (
     <>
-      <rect x="20" y="60" width="30" height="20" fill="#2c2339" />
+      <rect x="20" y="60" width="30" height="20" fill="var(--raise-2)" />
       <rect x="20" y="40" width="30" height="40" fill={U} opacity="0.7" />
       {txt(35, 92, '$1 → $2')}
       {txt(35, 34, '+100%', U, 11)}
-      <rect x="130" y="40" width="30" height="40" fill="#2c2339" />
+      <rect x="130" y="40" width="30" height="40" fill="var(--raise-2)" />
       <rect x="130" y="39" width="30" height="1.6" fill={U} />
       {txt(145, 92, '$100 → $101')}
       {txt(145, 34, '+1%', U, 11)}
@@ -95,7 +95,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ),
   clock: () => (
     <>
-      <circle cx="56" cy="50" r="34" fill="none" stroke="#2c2339" strokeWidth="10" />
+      <circle cx="56" cy="50" r="34" fill="none" stroke="var(--raise-2)" strokeWidth="10" />
       <circle cx="56" cy="50" r="34" fill="none" stroke={L} strokeWidth="10" strokeDasharray="57 214" transform="rotate(52 56 50)" />
       {txt(56, 54, 'stocks', L, 10)}
       <circle cx="160" cy="50" r="34" fill="none" stroke={U} strokeWidth="10" />
@@ -144,7 +144,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
   volume: () => (
     <>
       {[8, 10, 7, 9, 30, 11, 8].map((h, i) => (
-        <rect key={i} x={20 + i * 26} y={86 - h * 1.6} width={16} height={h * 1.6} rx="2" fill={i === 4 ? F : '#3a2e4a'} />
+        <rect key={i} x={20 + i * 26} y={86 - h * 1.6} width={16} height={h * 1.6} rx="2" fill={i === 4 ? F : 'var(--line)'} />
       ))}
       {txt(124, 26, '← the whole class shouting', F)}
     </>
@@ -152,14 +152,14 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ma: () => (
     <>
       {path([[10, 70], [30, 50], [44, 64], [60, 40], [74, 58], [92, 30], [108, 48], [128, 24], [146, 40], [170, 18], [200, 30]], Q, 1.5)}
-      {path([[10, 70], [60, 54], [110, 40], [160, 30], [200, 24]], '#b48cff', 3)}
-      {txt(110, 92, 'the average line smooths the wiggles', '#b48cff')}
+      {path([[10, 70], [60, 54], [110, 40], [160, 30], [200, 24]], 'var(--violet)', 3)}
+      {txt(110, 92, 'the average line smooths the wiggles', 'var(--violet)')}
     </>
   ),
   rsi: () => (
     <>
-      <rect x="10" y="10" width="200" height="22" fill="rgba(255,79,123,0.12)" />
-      <rect x="10" y="62" width="200" height="22" fill="rgba(69,230,168,0.12)" />
+      <rect x="10" y="10" width="200" height="22" fill="rgb(var(--rose-rgb) / 0.12)" />
+      <rect x="10" y="62" width="200" height="22" fill="rgb(var(--mint-rgb) / 0.12)" />
       {path([[10, 60], [50, 30], [80, 16], [110, 40], [150, 76], [190, 50]], F, 2)}
       {txt(206, 24, '70+ too hot?', D, 9, 'end')}
       {txt(206, 78, 'under 30 too cold?', U, 9, 'end')}
@@ -216,8 +216,8 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ),
   rr: () => (
     <>
-      <rect x="40" y="20" width="60" height="42" fill="rgba(69,230,168,0.2)" stroke={U} />
-      <rect x="40" y="62" width="60" height="14" fill="rgba(255,79,123,0.2)" stroke={D} />
+      <rect x="40" y="20" width="60" height="42" fill="rgb(var(--mint-rgb) / 0.2)" stroke={U} />
+      <rect x="40" y="62" width="60" height="14" fill="rgb(var(--rose-rgb) / 0.2)" stroke={D} />
       {txt(108, 44, 'reward $3', U, 10, 'start')}
       {txt(108, 74, 'risk $1', D, 10, 'start')}
       {txt(110, 96, '1 : 3 → can be wrong 3 of 4 times and break even', Q)}
@@ -244,7 +244,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
   leverage: () => (
     <>
       <line x1="20" x2="200" y1="70" y2="40" stroke={T} strokeWidth="3" />
-      <polygon points="60,64 52,84 68,84" fill="#2c2339" stroke={Q} />
+      <polygon points="60,64 52,84 68,84" fill="var(--raise-2)" stroke={Q} />
       {txt(30, 90, 'small push', Q, 9, 'start')}
       {txt(200, 30, 'huge swing!', F, 10, 'end')}
       {txt(130, 94, '10× → a −10% move = −100%', D)}
@@ -262,7 +262,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ),
   snowball: () => (
     <>
-      <path d="M10,30 Q100,60 210,90" stroke="#3a2e4a" strokeWidth="2" fill="none" />
+      <path d="M10,30 Q100,60 210,90" stroke="var(--line)" strokeWidth="2" fill="none" />
       {[6, 9, 13, 19].map((r, i) => (
         <circle key={i} cx={30 + i * 50} cy={36 + i * 14} r={r} fill={T} opacity={0.4 + i * 0.18} />
       ))}
@@ -283,7 +283,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
       <line x1="10" x2="150" y1="44" y2="44" stroke={D} strokeDasharray="6 4" />
       {path([[10, 70], [40, 46], [70, 72], [100, 46], [130, 70], [150, 40], [180, 20], [210, 14]], U, 2)}
       {[4, 4, 5, 4, 4, 14, 8].map((h, i) => (
-        <rect key={i} x={20 + i * 28} y={96 - h * 2} width={12} height={h * 2} fill={i === 5 ? F : '#3a2e4a'} />
+        <rect key={i} x={20 + i * 28} y={96 - h * 2} width={12} height={h * 2} fill={i === 5 ? F : 'var(--line)'} />
       ))}
       {txt(206, 34, 'big volume = real', F, 9, 'end')}
     </>
@@ -333,7 +333,7 @@ const SKETCHES: Record<string, () => ReactElement> = {
   ),
   seed: () => (
     <>
-      <rect x="30" y="18" width="160" height="50" rx="8" fill="#2c2339" stroke={F} />
+      <rect x="30" y="18" width="160" height="50" rx="8" fill="var(--raise-2)" stroke={F} />
       {txt(110, 38, 'apple • river • candle • moon', T, 10)}
       {txt(110, 54, 'tiger • piano • … (12 words)', T, 10)}
       {txt(110, 88, '🔒 never type it, never share it', D, 10)}

@@ -265,7 +265,7 @@ export function Halving(props: BoardProps) {
         {[2012, 2016, 2020, 2024, 2028].map((y) => (
           <line key={y} x1={s.x(years.indexOf(y))} x2={s.x(years.indexOf(y))} y1="20" y2="170" className="tick-line" />
         ))}
-        <circle cx={s.x(xi)} cy={s.y(vals[xi])} r="6" fill="#ffa24a" />
+        <circle cx={s.x(xi)} cy={s.y(vals[xi])} r="6" fill="var(--flame)" />
       </svg>
       <Slider label="Year" value={year} min={2009} max={2140} onChange={setYear} guide hot={props.hint >= 2} />
       <p className="center">

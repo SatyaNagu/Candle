@@ -1,34 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { store } from '../engine/store'
 import { burstAt, takeBursts, type FxKind, type Tone } from '../fx/embers'
+import { toneRgb, type ToneName } from '../theme'
 
 // The room is lit by candles: warm embers drift up behind everything (more of
 // them as you learn), and bright bursts fly out when something good happens.
-const TONES: Record<Tone, [number, number, number][]> = {
-  flame: [
-    [255, 200, 110],
-    [255, 162, 74],
-    [255, 120, 70],
-  ],
-  mint: [
-    [140, 255, 205],
-    [69, 230, 168],
-    [255, 230, 150],
-  ],
-  rose: [
-    [255, 120, 150],
-    [255, 79, 123],
-  ],
-  lilac: [
-    [210, 200, 255],
-    [180, 165, 255],
-    [255, 210, 140],
-  ],
-  gold: [
-    [255, 236, 160],
-    [255, 201, 77],
-    [255, 162, 74],
-  ],
+const TONES: Record<Tone, ToneName[]> = {
+  flame: ['flame-hi', 'flame', 'flame-lo'],
+  mint: ['mint-hi', 'mint', 'gold'],
+  rose: ['rose-hi', 'rose'],
+  lilac: ['lilac-hi', 'lilac', 'flame-hi'],
+  gold: ['flame-pale', 'gold', 'flame'],
 }
 
 interface P {
@@ -83,7 +65,7 @@ export function Embers() {
         r: 0.6 + Math.random() * 1.6,
         life: 0,
         max: 600 + Math.random() * 900,
-        c: warm > 0.85 ? [255, 210, 150] : warm > 0.3 ? [255, 162, 74] : [255, 120, 80],
+        c: toneRgb(warm > 0.85 ? 'flame-hi' : warm > 0.3 ? 'flame' : 'flame-lo'),
         seed: Math.random() * 1000,
         burst: false,
       }
@@ -143,7 +125,7 @@ export function Embers() {
 
       // Celebration bursts.
       for (const b of takeBursts()) {
-        const cols = TONES[b.tone]
+        const cols = TONES[b.tone].map(toneRgb)
         const n = reduced ? Math.min(8, b.n) : b.n
         for (let k = 0; k < n; k++) {
           const a = Math.random() * Math.PI * 2

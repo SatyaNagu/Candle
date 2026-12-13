@@ -352,7 +352,7 @@ export function Rsi(props: BoardProps) {
         <rect x="12" y={232} width="536" height={24} className="rsi-cold" />
         <path d={linePath(r.map((q) => (q === null ? null : q)), s.x, (q) => 256 - q * 0.8)} className="stroke-rsi" />
         <line x1={x} x2={x} y1="8" y2="256" className="cursor-line" />
-        <circle cx={x} cy={s.y(path[i])} r="5" fill="#ffa24a" />
+        <circle cx={x} cy={s.y(path[i])} r="5" fill="var(--flame)" />
         <text x="16" y="194" className="svg-small">
           70+ too hot?
         </text>

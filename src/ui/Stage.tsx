@@ -142,8 +142,8 @@ function HeroCandle({ mastery }: { mastery: number }) {
             <stop offset="1" stopColor="#cdb491" />
           </linearGradient>
           <radialGradient id="pool" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="#ffd27a" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#ffd27a" stopOpacity="0" />
+            <stop offset="0" stopColor="var(--flame-hi)" stopOpacity="0.55" />
+            <stop offset="1" stopColor="var(--flame-hi)" stopOpacity="0" />
           </radialGradient>
         </defs>
         <ellipse cx="60" cy={top + 2} rx="56" ry="18" fill="url(#pool)" />
@@ -151,8 +151,8 @@ function HeroCandle({ mastery }: { mastery: number }) {
         <path d={`M38 ${top + 6} q2 14 0 22 q-3 5 -5 0 q-1 -10 5 -22 z`} fill="#fff7e6" opacity="0.9" />
         <path d={`M74 ${top + 4} q3 10 1 30 q-2 6 -5 0 q0 -14 4 -30 z`} fill="#f4e2c4" opacity="0.9" />
         <ellipse cx="60" cy={top + 1} rx="27" ry="6" fill="#fff8ea" />
-        <ellipse cx="60" cy="196" rx="52" ry="11" fill="#2a2138" />
-        <ellipse cx="60" cy="192" rx="44" ry="8" fill="#3a2f4d" />
+        <ellipse cx="60" cy="196" rx="52" ry="11" fill="var(--raise-2)" />
+        <ellipse cx="60" cy="192" rx="44" ry="8" fill="var(--line)" />
       </svg>
       <div className="hero-wick">
         <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={78} talking={store.speaking} />

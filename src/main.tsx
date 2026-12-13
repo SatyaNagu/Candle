@@ -4,6 +4,10 @@ import '@fontsource-variable/fraunces'
 import './styles.css'
 import { App } from './App'
 import { store } from './engine/store'
+import { applyPalette, DEFAULT_PALETTE } from './theme'
+
+// The colours. ?theme=aurora (or another palette in theme.ts) previews a different one.
+applyPalette(new URLSearchParams(location.search).get('theme') ?? DEFAULT_PALETTE)
 
 store.start()
 

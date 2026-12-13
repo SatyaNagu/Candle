@@ -42,7 +42,7 @@ export function App() {
 
   // The room is lit by your pocket: green when your $100 has grown, rose when it shrank.
   const ch = store.pocketChange()
-  const glow = ch > 0.002 ? '69 230 168' : ch < -0.002 ? '255 79 123' : '255 162 74'
+  const glow = ch > 0.002 ? 'var(--mint-rgb)' : ch < -0.002 ? 'var(--rose-rgb)' : 'var(--flame-rgb)'
   const strength = Math.min(1, 0.35 + Math.abs(ch) * 6)
 
   return (

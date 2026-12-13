@@ -38,7 +38,7 @@ export function Slices(props: BoardProps) {
           {own.map((o, i) => (
             <path key={i} d={slice(i)} className={`pie-slice ${o ? 'own' : ''} ${props.hint >= 2 && !o && n < 2 ? 'pulse' : ''}`} onClick={() => setOwn((x) => x.map((v, k) => (k === i ? !v : v)))} />
           ))}
-          <circle cx="130" cy="130" r="40" fill="#17121c" />
+          <circle cx="130" cy="130" r="40" fill="var(--bg)" />
           <text x="130" y="126" textAnchor="middle" className="svg-big">
             {money(value, 0)}
           </text>
@@ -194,8 +194,8 @@ export function Cake(props: BoardProps) {
           />
           <p className="quiet small">drag left or right</p>
           <svg viewBox="0 0 160 160" width="150">
-            <circle cx="80" cy="80" r="70" fill="#2c2339" stroke="#4a3d5c" />
-            <path d={`M80,80 L80,10 A70,70 0 0,1 ${80 + 70 * Math.sin(Math.min(angle, 6.2))},${80 - 70 * Math.cos(Math.min(angle, 6.2))} Z`} fill="#ffa24a" />
+            <circle cx="80" cy="80" r="70" fill="var(--raise-2)" stroke="var(--line-hi)" />
+            <path d={`M80,80 L80,10 A70,70 0 0,1 ${80 + 70 * Math.sin(Math.min(angle, 6.2))},${80 - 70 * Math.cos(Math.min(angle, 6.2))} Z`} fill="var(--flame)" />
             <text x="80" y="150" textAnchor="middle" className="svg-small">
               your slice of 1 Bitcoin (×400 zoom!)
             </text>
@@ -362,9 +362,9 @@ export function Clock(props: BoardProps) {
               </text>
             )
           })}
-          <line x1="110" y1="110" x2={hx} y2={hy} stroke="#ffa24a" strokeWidth="3" strokeLinecap="round" />
-          <circle cx={hx} cy={hy} r="9" fill="#ffa24a" className={props.hint >= 2 ? 'pulse' : ''} />
-          <circle cx="110" cy="110" r="4" fill="#ffa24a" />
+          <line x1="110" y1="110" x2={hx} y2={hy} stroke="var(--flame)" strokeWidth="3" strokeLinecap="round" />
+          <circle cx={hx} cy={hy} r="9" fill="var(--flame)" className={props.hint >= 2 ? 'pulse' : ''} />
+          <circle cx="110" cy="110" r="4" fill="var(--flame)" />
         </svg>
         <div className="facts">
           <div className="day-chips">

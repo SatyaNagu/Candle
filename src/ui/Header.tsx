@@ -9,7 +9,7 @@ import { START_CASH } from '../engine/broker'
 function Logo({ mastery, flame }: { mastery: number; flame: number | null }) {
   const fill = Math.max(0, Math.min(1, mastery))
   const f = flame ?? 0.6
-  const flameColor = flame === null ? '#ffa24a' : f >= 0.75 ? '#ffc94d' : f >= 0.45 ? '#ffa24a' : '#a99bff'
+  const flameColor = flame === null ? 'var(--flame)' : f >= 0.75 ? 'var(--gold)' : f >= 0.45 ? 'var(--flame)' : 'var(--lilac)'
   const top = 13
   const h = 25
   return (
@@ -18,15 +18,15 @@ function Logo({ mastery, flame }: { mastery: number; flame: number | null }) {
       <svg className="logo-l" width="12" height="42" viewBox="0 0 12 42" aria-hidden>
         <defs>
           <linearGradient id="logoFill" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0" stopColor="#2fcf8f" />
-            <stop offset="1" stopColor="#9ff5d0" />
+            <stop offset="0" stopColor="var(--mint-deep)" />
+            <stop offset="1" stopColor="var(--mint-hi)" />
           </linearGradient>
           <clipPath id="logoBody">
             <rect x="2" y={top} width="8" height={h} rx="2.2" />
           </clipPath>
         </defs>
-        <rect x="5.3" y="8" width="1.4" height="34" rx="0.7" fill="#6b5a80" />
-        <rect x="2" y={top} width="8" height={h} rx="2.2" fill="#241c2e" stroke="#6b5a80" strokeWidth="1.2" />
+        <rect x="5.3" y="8" width="1.4" height="34" rx="0.7" fill="var(--faint)" />
+        <rect x="2" y={top} width="8" height={h} rx="2.2" fill="var(--raise)" stroke="var(--faint)" strokeWidth="1.2" />
         <g clipPath="url(#logoBody)">
           <rect x="2" y={top + h * (1 - fill)} width="8" height={h * fill} fill="url(#logoFill)" className="logo-fill" />
         </g>

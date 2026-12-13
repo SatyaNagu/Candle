@@ -70,7 +70,7 @@ export function Orders(props: BoardProps) {
               {label} {money(line)} ⇕
             </text>
           </g>
-          <circle cx={all.x(29)} cy={all.y(now)} r="5" fill="#ffa24a" />
+          <circle cx={all.x(29)} cy={all.y(now)} r="5" fill="var(--flame)" />
           {filled && <circle cx={all.x(hitAt)} cy={all.y(line)} r="8" className="hit-dot" />}
         </svg>
       </div>

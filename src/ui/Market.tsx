@@ -18,7 +18,7 @@ function Spark({ id }: { id: string }) {
   const up = v[v.length - 1] >= v[0]
   return (
     <svg width="44" height="16" className="spark" aria-hidden>
-      <polyline points={pts} fill="none" stroke={up ? '#45e6a8' : '#ff4f7b'} strokeWidth="1.5" strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke={up ? 'var(--mint)' : 'var(--rose)'} strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   )
 }

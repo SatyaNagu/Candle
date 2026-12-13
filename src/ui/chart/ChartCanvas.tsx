@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { tone, toneA } from '../../theme'
 import type { Candle } from '../../engine/market'
 import { sma, rsi as rsiOf, levels as findLevels, trend as fitTrend } from './indicators'
 import { axisPrice, price as fmtPrice, pct } from '../../engine/format'
@@ -47,16 +48,11 @@ export interface ChartProps {
   onZoom?: (delta: number) => void
 }
 
-const TONE: Record<ChartLine['tone'], string> = {
-  up: '#45e6a8',
-  down: '#ff4f7b',
-  lilac: '#b4a5ff',
-  flame: '#ffa24a',
-  quiet: '#a99db8',
-}
-const UP = '#45e6a8'
-const DOWN = '#ff4f7b'
-const MA_COLORS = ['#b48cff', '#5fb4ff']
+const lineTone = (t: ChartLine['tone']) => tone(t === 'up' ? 'mint' : t === 'down' ? 'rose' : t)
+// Refreshed from the palette at the start of every drawing.
+let UP = tone('mint')
+let DOWN = tone('rose')
+let MA_COLORS = [tone('violet'), tone('sky')]
 
 interface Geom {
   left: number
@@ -304,6 +300,9 @@ function draw(
   let lo = Infinity
   let hi = -Infinity
   for (const c of vis) {
+  UP = tone('mint')
+  DOWN = tone('rose')
+  MA_COLORS = [tone('violet'), tone('sky')]
     if (c.l < lo) lo = c.l
     if (c.h > hi) hi = c.h
   }
@@ -335,7 +334,7 @@ function draw(
     ctx.moveTo(left, Math.round(yy) + 0.5)
     ctx.lineTo(right, Math.round(yy) + 0.5)
     ctx.stroke()
-    ctx.fillStyle = 'rgba(169,157,184,0.7)'
+    ctx.fillStyle = toneA('quiet', 0.7)
     ctx.textAlign = 'left'
     ctx.fillText(axisPrice(v, hi - lo), right + 10, yy)
   }
@@ -343,7 +342,7 @@ function draw(
   // Date labels.
   if (p.label) {
     ctx.textAlign = 'center'
-    ctx.fillStyle = 'rgba(169,157,184,0.6)'
+    ctx.fillStyle = toneA('quiet', 0.6)
     const every = Math.max(1, Math.round(90 / slot))
     for (let i = first; i < all.length; i++) {
       if ((all.length - 1 - i) % every !== 0) continue
@@ -354,9 +353,9 @@ function draw(
   // Band (hint area).
   if (p.band) {
     const [a, b] = p.band
-    ctx.fillStyle = 'rgba(255,162,74,0.12)'
+    ctx.fillStyle = toneA('flame', 0.12)
     ctx.fillRect(left, y(b), right - left, y(a) - y(b))
-    ctx.strokeStyle = 'rgba(255,162,74,0.5)'
+    ctx.strokeStyle = toneA('flame', 0.5)
     ctx.setLineDash([3, 4])
     ctx.strokeRect(left + 0.5, y(b) + 0.5, right - left, y(a) - y(b))
     ctx.setLineDash([])
@@ -367,9 +366,9 @@ function draw(
     const x0 = x(Math.max(first, all.length - 14))
     const ya = y(Math.max(z.from, z.to))
     const yb = y(Math.min(z.from, z.to))
-    ctx.fillStyle = z.tone === 'up' ? 'rgba(69,230,168,0.13)' : 'rgba(255,79,123,0.15)'
+    ctx.fillStyle = z.tone === 'up' ? toneA('mint', 0.13) : toneA('rose', 0.15)
     ctx.fillRect(x0, ya, right - x0, yb - ya)
-    ctx.fillStyle = z.tone === 'up' ? 'rgba(69,230,168,0.55)' : 'rgba(255,79,123,0.6)'
+    ctx.fillStyle = z.tone === 'up' ? toneA('mint', 0.55) : toneA('rose', 0.6)
     ctx.fillRect(x0, ya, 2, yb - ya)
   }
 
@@ -387,7 +386,7 @@ function draw(
       const c = all[i]
       const h = vmax ? (c.v / vmax) * vh : 0
       const up = c.c >= c.o
-      ctx.fillStyle = i === biggest ? 'rgba(255,162,74,0.85)' : up ? 'rgba(69,230,168,0.22)' : 'rgba(255,79,123,0.22)'
+      ctx.fillStyle = i === biggest ? toneA('flame', 0.85) : up ? toneA('mint', 0.22) : toneA('rose', 0.22)
       ctx.fillRect(x(i) - slot * 0.32, bottom - h, slot * 0.64, h)
     }
   }
@@ -395,11 +394,11 @@ function draw(
   // Highlights and selection behind the candles.
   for (const i of p.highlight ?? []) {
     if (i < first) continue
-    ctx.fillStyle = 'rgba(255,162,74,0.13)'
+    ctx.fillStyle = toneA('flame', 0.13)
     ctx.fillRect(x(i) - slot * 0.6, top, slot * 1.2, bottom - top)
   }
   if (p.selected !== null && p.selected !== undefined && p.selected >= first) {
-    ctx.strokeStyle = '#ffa24a'
+    ctx.strokeStyle = tone('flame')
     ctx.lineWidth = 2
     ctx.strokeRect(x(p.selected) - slot * 0.62, top + 2, slot * 1.24, bottom - top - 4)
   }
@@ -434,8 +433,8 @@ function draw(
   } else {
     const col = closes[closes.length - 1] >= closes[first] ? UP : DOWN
     const grad = ctx.createLinearGradient(0, top, 0, bottom)
-    grad.addColorStop(0, col === UP ? 'rgba(69,230,168,0.26)' : 'rgba(255,79,123,0.26)')
-    grad.addColorStop(1, 'rgba(23,18,28,0)')
+    grad.addColorStop(0, col === UP ? toneA('mint', 0.26) : toneA('rose', 0.26))
+    grad.addColorStop(1, toneA('bg', 0))
     ctx.beginPath()
     for (let i = first; i < all.length; i++) {
       const xx = x(i)
@@ -494,8 +493,8 @@ function draw(
       ctx.font = '600 11px "Figtree Variable", system-ui, sans-serif'
       ctx.fillText(text, left + 6, y(v) - 9)
     }
-    drawLevel(lv.support, 'rgba(69,230,168,0.8)', 'Floor (support)')
-    drawLevel(lv.resistance, 'rgba(255,79,123,0.8)', 'Ceiling (resistance)')
+    drawLevel(lv.support, toneA('mint', 0.8), 'Floor (support)')
+    drawLevel(lv.resistance, toneA('rose', 0.8), 'Ceiling (resistance)')
   }
 
   // Wick's lesson drawings on the live chart.
@@ -505,7 +504,7 @@ function draw(
   for (const l of p.lines ?? []) {
     const yy = y(l.price)
     if (yy < top - 2 || yy > bottom + 2) continue
-    ctx.strokeStyle = TONE[l.tone]
+    ctx.strokeStyle = lineTone(l.tone)
     ctx.globalAlpha = l.ghost ? 0.9 : 0.85
     ctx.lineWidth = l.ghost ? 2 : 1.4
     ctx.setLineDash(l.dashed || l.ghost ? [6, 5] : [])
@@ -518,7 +517,7 @@ function draw(
   }
   if (p.entry) {
     const yy = y(p.entry.price)
-    ctx.strokeStyle = TONE.lilac
+    ctx.strokeStyle = tone('lilac')
     ctx.lineWidth = 1.4
     ctx.setLineDash([2, 4])
     ctx.beginPath()
@@ -529,7 +528,7 @@ function draw(
   }
   if (p.probe) {
     const yy = y(p.probe.price)
-    ctx.strokeStyle = TONE.flame
+    ctx.strokeStyle = tone('flame')
     ctx.lineWidth = 2
     ctx.beginPath()
     ctx.moveTo(left, yy)
@@ -545,12 +544,12 @@ function draw(
     const xx = x(i)
     const yy = Math.max(top + 8, y(c.h) - 12)
     const mood = c.pins[c.pins.length - 1].mood
-    ctx.fillStyle = mood > 0 ? 'rgba(69,230,168,0.95)' : mood < 0 ? 'rgba(255,79,123,0.95)' : 'rgba(255,201,77,0.95)'
+    ctx.fillStyle = mood > 0 ? toneA('mint', 0.95) : mood < 0 ? toneA('rose', 0.95) : toneA('gold', 0.95)
     ctx.beginPath()
     ctx.arc(xx, yy, p.focus === 'news' ? 6 : 4.5, 0, Math.PI * 2)
     ctx.fill()
     if (p.focus === 'news') {
-      ctx.strokeStyle = 'rgba(255,162,74,0.9)'
+      ctx.strokeStyle = toneA('flame', 0.9)
       ctx.lineWidth = 2
       ctx.beginPath()
       ctx.arc(xx, yy, 10, 0, Math.PI * 2)
@@ -565,16 +564,16 @@ function draw(
   if (p.live) {
     const tx = x(all.length - 1)
     const glow = ctx.createRadialGradient(tx, ty, 0, tx, ty, 18)
-    glow.addColorStop(0, 'rgba(255,162,74,0.55)')
-    glow.addColorStop(1, 'rgba(255,162,74,0)')
+    glow.addColorStop(0, toneA('flame', 0.55))
+    glow.addColorStop(1, toneA('flame', 0))
     ctx.fillStyle = glow
     ctx.fillRect(tx - 18, ty - 18, 36, 36)
-    ctx.fillStyle = '#ffd27a'
+    ctx.fillStyle = tone('flame-hi')
     ctx.beginPath()
     ctx.arc(tx, ty, 3.2, 0, Math.PI * 2)
     ctx.fill()
     if (ripple > 0) {
-      ctx.strokeStyle = `rgba(255,210,122,${0.8 * (1 - ripple)})`
+      ctx.strokeStyle = toneA('flame-hi', 0.8 * (1 - ripple))
       ctx.lineWidth = 2
       ctx.beginPath()
       ctx.arc(tx, ty, 4 + 26 * ripple, 0, Math.PI * 2)
@@ -591,7 +590,7 @@ function draw(
   ctx.fillStyle = tagCol
   roundRect(ctx, right + 4, ty - 10, 60, 20, 6)
   ctx.fill()
-  ctx.fillStyle = '#120e17'
+  ctx.fillStyle = tone('bg-deep')
   ctx.textAlign = 'left'
   ctx.font = '700 11px "Figtree Variable", system-ui, sans-serif'
   ctx.fillText(axisPrice(tip, hi - lo), right + 9, ty + 0.5)
@@ -610,11 +609,11 @@ function draw(
     const ry = (v: number) => rb - (v / 100) * (rb - rt)
     ctx.fillStyle = 'rgba(255,255,255,0.025)'
     ctx.fillRect(left, rt, right - left, rb - rt)
-    ctx.fillStyle = 'rgba(255,79,123,0.08)'
+    ctx.fillStyle = toneA('rose', 0.08)
     ctx.fillRect(left, ry(100), right - left, ry(70) - ry(100))
-    ctx.fillStyle = 'rgba(69,230,168,0.08)'
+    ctx.fillStyle = toneA('mint', 0.08)
     ctx.fillRect(left, ry(30), right - left, ry(0) - ry(30))
-    ctx.strokeStyle = 'rgba(169,157,184,0.25)'
+    ctx.strokeStyle = toneA('quiet', 0.25)
     ctx.setLineDash([3, 4])
     for (const v of [30, 70]) {
       ctx.beginPath()
@@ -623,7 +622,7 @@ function draw(
       ctx.stroke()
     }
     ctx.setLineDash([])
-    ctx.strokeStyle = p.focus === 'rsi' ? '#ffa24a' : '#d9b8ff'
+    ctx.strokeStyle = p.focus === 'rsi' ? tone('flame') : tone('lilac-hi')
     ctx.lineWidth = 1.5
     ctx.beginPath()
     let started = false
@@ -637,7 +636,7 @@ function draw(
     }
     ctx.stroke()
     const lastR = rsiLine[rsiLine.length - 1]
-    ctx.fillStyle = 'rgba(169,157,184,0.8)'
+    ctx.fillStyle = toneA('quiet', 0.8)
     ctx.textAlign = 'left'
     ctx.font = '600 10px "Figtree Variable", system-ui, sans-serif'
     ctx.fillText(`RSI ${lastR === null ? '–' : Math.round(lastR)}`, right + 10, ry(50))
@@ -650,11 +649,11 @@ function draw(
 function drawFocus(ctx: CanvasRenderingContext2D, focus: Focus, all: Candle[], first: number, g: Geom, closes: number[]) {
   const { x, y, left, right } = g
   ctx.font = '700 12px "Figtree Variable", system-ui, sans-serif'
-  const label = (text: string, xx: number, yy: number, col = '#ffa24a', align: CanvasTextAlign = 'left') => {
+  const label = (text: string, xx: number, yy: number, col = tone('flame'), align: CanvasTextAlign = 'left') => {
     ctx.textAlign = align
     const w = ctx.measureText(text).width + 14
     const bx = align === 'left' ? xx : align === 'right' ? xx - w : xx - w / 2
-    ctx.fillStyle = 'rgba(18,14,23,0.92)'
+    ctx.fillStyle = toneA('bg-deep', 0.92)
     roundRect(ctx, bx, yy - 11, w, 22, 8)
     ctx.fill()
     ctx.strokeStyle = col
@@ -668,17 +667,17 @@ function drawFocus(ctx: CanvasRenderingContext2D, focus: Focus, all: Candle[], f
     const c = all[i]
     if (!c) return
     const xx = x(i)
-    ctx.strokeStyle = '#ffa24a'
+    ctx.strokeStyle = tone('flame')
     ctx.lineWidth = 2
     ctx.beginPath()
     ctx.arc(xx, y((c.h + c.l) / 2), Math.max(16, (y(c.l) - y(c.h)) / 2 + 10), 0, Math.PI * 2)
     ctx.stroke()
     if (focus === 'candle') {
-      label(`high ${axisPrice(c.h, g.hi - g.lo)}`, xx - 26, y(c.h) - 8, '#ffa24a', 'right')
-      label(`${c.c >= c.o ? 'open' : 'close'}`, xx + 26, y(Math.max(c.o, c.c)), '#ffa24a')
-      label(`${c.c >= c.o ? 'close' : 'open'}`, xx + 26, y(Math.min(c.o, c.c)), '#ffa24a')
-      label(`low ${axisPrice(c.l, g.hi - g.lo)}`, xx - 26, y(c.l) + 8, '#ffa24a', 'right')
-    } else label('price right now', xx - 26, y(c.c) - 28, '#ffa24a', 'right')
+      label(`high ${axisPrice(c.h, g.hi - g.lo)}`, xx - 26, y(c.h) - 8, tone('flame'), 'right')
+      label(`${c.c >= c.o ? 'open' : 'close'}`, xx + 26, y(Math.max(c.o, c.c)), tone('flame'))
+      label(`${c.c >= c.o ? 'close' : 'open'}`, xx + 26, y(Math.min(c.o, c.c)), tone('flame'))
+      label(`low ${axisPrice(c.l, g.hi - g.lo)}`, xx - 26, y(c.l) + 8, tone('flame'), 'right')
+    } else label('price right now', xx - 26, y(c.c) - 28, tone('flame'), 'right')
   } else if (focus === 'wick') {
     let best = -1
     let bestR = 0
@@ -692,7 +691,7 @@ function drawFocus(ctx: CanvasRenderingContext2D, focus: Focus, all: Candle[], f
     if (best >= 0) {
       const c = all[best]
       const lower = Math.min(c.o, c.c) - c.l > c.h - Math.max(c.o, c.c)
-      ctx.strokeStyle = '#ffa24a'
+      ctx.strokeStyle = tone('flame')
       ctx.lineWidth = 2
       ctx.beginPath()
       ctx.arc(x(best), y(lower ? c.l : c.h), 12, 0, Math.PI * 2)
@@ -704,7 +703,7 @@ function drawFocus(ctx: CanvasRenderingContext2D, focus: Focus, all: Candle[], f
     const seg = closes.slice(-n)
     const tr = fitTrend(seg)
     const i0 = all.length - n
-    const col = tr.dir === 'up' ? '#45e6a8' : tr.dir === 'down' ? '#ff4f7b' : '#ffa24a'
+    const col = tr.dir === 'up' ? tone('mint') : tr.dir === 'down' ? tone('rose') : tone('flame')
     ctx.strokeStyle = col
     ctx.lineWidth = 2.5
     ctx.setLineDash([10, 6])
@@ -720,7 +719,7 @@ function drawFocus(ctx: CanvasRenderingContext2D, focus: Focus, all: Candle[], f
       if (Math.abs(gp) > 0.01) {
         const a = all[i - 1].c
         const b = all[i].o
-        ctx.fillStyle = 'rgba(255,162,74,0.18)'
+        ctx.fillStyle = toneA('flame', 0.18)
         ctx.fillRect(x(i - 1), y(Math.max(a, b)), x(i) - x(i - 1), Math.abs(y(a) - y(b)))
         label(`gap ${pct(gp, 1)}`, x(i) + 10, y((a + b) / 2))
         return
@@ -731,13 +730,13 @@ function drawFocus(ctx: CanvasRenderingContext2D, focus: Focus, all: Candle[], f
     const seg = closes.slice(-n)
     const hiV = Math.max(...seg)
     const loV = Math.min(...seg)
-    ctx.fillStyle = 'rgba(255,162,74,0.08)'
+    ctx.fillStyle = toneA('flame', 0.08)
     ctx.fillRect(left, y(hiV), right - left, y(loV) - y(hiV))
     label(`swung ${pct(hiV / loV - 1, 0)} in ${n} days`, left + 8, y(hiV) - 14)
   } else if (focus === 'volume') {
     label('tall bars = lots of trading', left + 8, g.bottom - 10)
   } else if (focus === 'ma') {
-    label('purple = 20-day average · blue = 50-day average', left + 8, g.top + 10, '#b48cff')
+    label('purple = 20-day average · blue = 50-day average', left + 8, g.top + 10, tone('violet'))
   } else if (focus === 'news') {
     label('📰 dots = news. Hover a candle to read it', left + 8, g.top + 10)
   }
