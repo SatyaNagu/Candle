@@ -3,6 +3,7 @@
 import type { Store, Mood } from '../engine/store'
 import { GLOSSARY, type Word } from './glossary'
 import { CONCEPTS } from './concepts'
+import { checkClaims, soundsLikeCheck, verdictText } from './check'
 import { ASSETS, ASSET } from '../engine/assets'
 import { LESSONS, lessonById } from '../lessons'
 import { usd, pct, price } from '../engine/format'
@@ -26,6 +27,16 @@ function picFor(word: Word): Reply['pic'] {
   if (PICS[word.t]) return PICS[word.t]
   const c = CONCEPTS.find((k) => k.lesson === word.l)
   return c ? { id: `scene:${c.id}`, caption: word.t } : undefined
+}
+
+const SCENE_IDS = new Set(CONCEPTS.map((c) => c.id))
+
+/** The idea you're learning right now, if you're in a lesson. */
+function currentIdea(s: Store) {
+  const rs = s.runStep
+  if (!s.run || !rs) return null
+  const id = rs.detour ?? rs.step.concept
+  return CONCEPTS.find((c) => c.id === id) ?? CONCEPTS.find((c) => c.lesson === s.run!.id) ?? null
 }
 
 /** One quiz question from a lesson you've done, with its answers as buttons. */
@@ -90,13 +101,19 @@ function has(q: string, phrase: string) {
   return q.includes(p)
 }
 
-function findWord(q: string): Word | null {
+/** Words so common they say little about what you mean. */
+const GENERIC = new Set(['share', 'shares', 'stock', 'stocks', 'coin', 'coins', 'price', 'prices', 'buy', 'sell', 'trade', 'trading', 'trader', 'money', 'market', 'crypto', 'token', 'tokens', 'return', 'gain', 'gains'])
+
+function findWord(q: string, lesson?: string): Word | null {
   let best: Word | null = null
   let bestScore = 0
   for (const w of GLOSSARY) {
     for (const alias of [w.t.toLowerCase(), ...w.a]) {
       if (has(q, alias)) {
-        const score = alias.length * 2 + (alias === w.t.toLowerCase() ? 1 : 0)
+        let score = alias.length * 2 + (alias === w.t.toLowerCase() ? 1 : 0)
+        if (GENERIC.has(alias)) score *= 0.35
+        // What you're learning right now is most likely what you mean.
+        if (lesson && w.l === lesson) score += 12
         if (score > bestScore) {
           best = w
           bestScore = score
@@ -138,6 +155,36 @@ export function answer(s: Store, raw: string): Reply {
     }
   if (/^(quiz me|test me|ask me (a|something)|quiz)\b/.test(q)) return quizMe(s)
   if (/(explain|walk me through|what am i looking at|tour).*(chart|this)|^explain the chart|quick tour/.test(q)) return explainChart(s)
+  // "So buyers push it up, right?" — check what you think.
+  if (soundsLikeCheck(q)) {
+    const v = checkClaims(q)
+    if (v) {
+      const sd = v.some((x) => /\*\*(buy|sell)\*\*/.test(x.say))
+      return {
+        text: verdictText(v),
+        mood: v.every((x) => x.ok) ? 'excited' : 'thinking',
+        pic: sd ? { id: 'scene:supply-demand', caption: 'More buyers → up · more sellers → down' } : undefined,
+      }
+    }
+  }
+  // Why buyers "pay more" and sellers "accept less": the auction behind every price.
+  if (/(accept less|accept more|offer more|pay more|bid (more|higher)|lower (their|the) price|raise (their|the) price|have to (pay|accept|offer))/.test(q))
+    return {
+      text:
+        'Think of an auction. 🍋 If 10 people want the last cup of lemonade, they **outbid** each other — someone offers more, and the price climbs. That’s “buyers have to offer more”. ' +
+        'Now flip it: 10 sellers each have a cup but only 1 person wants one. Each seller **lowers** their price so they’re the one who sells — that’s “sellers have to accept less”, and the price falls. ' +
+        'A stock or coin price is just the latest deal between the most eager buyer and the most eager seller.',
+      mood: 'happy',
+      pic: { id: 'scene:supply-demand', caption: 'Buyers outbid · sellers undercut' },
+    }
+  // "I don't get it" — say the idea you're on a different way.
+  const here = currentIdea(s)
+  if (here && /(don'?t (get|understand)|not sure i (get|understand)|confus|explain (it )?(again|differently|simpler|another way)|another way|simpler|what do you mean|i'?m lost|huh\b|example|for instance|like what)/.test(q))
+    return {
+      text: /example|instance|like what/.test(q) ? `Here’s an example: ${here.retell}` : `Let me say it another way. ${here.retell}`,
+      mood: 'happy',
+      pic: SCENE_IDS.has(here.id) ? { id: `scene:${here.id}`, caption: here.name } : undefined,
+    }
   if (/\b(thanks|thank you|thx|ty)\b/.test(q)) return { text: 'Anytime! Keep that flame going. 🔥', mood: 'happy' }
   if (/\b(joke|funny|laugh)\b/.test(q)) return { text: JOKES[Math.floor(Math.random() * JOKES.length)], mood: 'excited' }
   if (/\b(who are you|your name|what are you|are you (an |a )?(ai|robot|bot))\b/.test(q))
@@ -256,8 +303,8 @@ export function answer(s: Store, raw: string): Reply {
     }
   }
 
-  const word = findWord(q)
-  if (word) return { text: word.d, links: lessonLink(word.l), mood: 'happy', pic: picFor(word) }
+  const word = findWord(q, s.run?.id)
+  if (word) return { text: word.d, links: word.l === s.run?.id ? undefined : lessonLink(word.l), mood: 'happy', pic: picFor(word) }
 
   // Last try: find the lesson that talks most about these words.
   const ws = words(q)
@@ -280,6 +327,12 @@ export function answer(s: Store, raw: string): Reply {
       }
   }
 
+  if (here)
+    return {
+      text: `I’m not sure I caught that, so here’s the idea we’re on — **${here.name}**: ${here.remind} Ask me about any word in it, or say “explain it again”.`,
+      links: [{ label: 'Explain it again', ask: 'Explain it again' }, { label: 'Give me an example', ask: 'Give me an example' }],
+      mood: 'thinking',
+    }
   const sample = ['What is a candle?', 'What is DCA?', 'How am I doing?']
   return {
     text: 'Hmm, my flame flickered 🔥 — I don\'t know that one yet. I know every trading word in the lessons, your pocket, and the practice market. Try one of these:',
