@@ -4,21 +4,14 @@ import { TestStage } from './TestStage'
 import { BoardHost } from '../boards'
 import { ChartCanvas } from './chart/ChartCanvas'
 import { Wick } from './Wick'
-import { Sketch } from './Sketch'
 import { ASSET } from '../engine/assets'
 import { CONCEPT, CONCEPTS } from '../brain/concepts'
 import { SECTIONS, LESSONS, lessonById, sectionOf, sectionIndex } from '../lessons'
 import type { DoStep, Focus, Step } from '../lessons/types'
-import { price as fmtPrice, pct, dayLabel, usd } from '../engine/format'
-import { Rich } from './Teacher'
-import { AssetIcon, ChapterIcon, IconArrowLeft, IconArrowRight, IconClock, IconLock } from './icons'
-
-/** The picture that goes with a lesson step: its idea's sketch, or the lesson's. */
-function sketchFor(step: Step, lessonId: string, detour?: string): string | undefined {
-  if (detour) return CONCEPT[detour]?.sketch
-  if (step.concept && CONCEPT[step.concept]?.sketch) return CONCEPT[step.concept].sketch
-  return CONCEPTS.find((c) => c.lesson === lessonId && c.sketch)?.sketch
-}
+import { price as fmtPrice, pct, dayLabel } from '../engine/format'
+import { AssetIcon, ChapterIcon, IconArrowLeft, IconArrowRight, IconClock, IconHelp, IconLock } from './icons'
+import { SCENES, sceneId } from './scenes/scenes'
+import { SceneView } from './scenes/View'
 
 /** A calm window onto the practice market, showing only what the lesson talks about. */
 function LessonChart({ focus }: { focus: Focus }) {
@@ -64,34 +57,39 @@ function LessonChart({ focus }: { focus: Focus }) {
   )
 }
 
-/** For lesson steps that are just Wick talking: a big friendly picture of the idea. */
+/** The scene for a lesson step: its idea's, or the lesson's main idea. */
+export function sceneFor(step: Step, lessonId: string, detour?: string): string | undefined {
+  return sceneId(detour) ?? sceneId(step.concept) ?? CONCEPTS.map((c) => (c.lesson === lessonId ? sceneId(c.id) : undefined)).find(Boolean)
+}
+
+/** For lesson steps that are Wick talking or asking: the big 3D scene of the idea. */
 function LessonCanvas() {
   const run = store.run!
   const rs = store.runStep!
   const review = run.id === REVIEW_ID
   const lesson = review ? null : lessonById(run.id)
-  const sketch = sketchFor(rs.step, run.id, rs.detour)
-  const first = rs.step.kind === 'say' ? rs.step.text.split(/(?<=[.!?])\s/)[0] : ''
+  const sid = sceneFor(rs.step, review ? (CONCEPT[rs.step.concept ?? '']?.lesson ?? '') : run.id, rs.detour)
+  const sc = sid ? SCENES[sid] : null
+  const quiz = rs.step.kind === 'quiz'
   return (
-    <div className="canvas" key={run.id + run.i}>
-      <div className="canvas-glow" aria-hidden />
-      <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={128} talking={store.speaking} />
+    <div className="canvas lesson-scene" key={run.id + run.i}>
       <span className="eyebrow">{rs.detour ? `${CONCEPT[rs.detour]?.name} · a new way to see it` : review ? 'Review' : lesson!.sum}</span>
-      <h2>{review ? 'Practice your tricky ideas' : lesson!.title}</h2>
-      {run.id === 'b1' && !sketch ? (
-        <div className="pretend">
-          <span className="coin">🪙</span>
-          <div>
-            <b className="num">{usd(100)}</b>
-            <span>of pretend money to practise with</span>
-          </div>
+      <h1 className="ls-title">{review ? 'Practice your tricky ideas' : lesson!.title}</h1>
+      <div className="ls-stage">{sid ? <SceneView id={sid} mood={store.mood} talking={store.speaking} /> : <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={140} talking={store.speaking} />}</div>
+      {quiz ? (
+        <div className="takeaway ask-turn">
+          <IconHelp size={26} /> <span>Your turn — pick an answer on the right</span>
         </div>
-      ) : sketch ? (
-        <Sketch id={sketch} draw key={sketch + run.i} />
       ) : (
-        <p className="canvas-quote">
-          <Rich text={first} />
-        </p>
+        sc && (
+          <div className="takeaway">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m3 17 6-6 4 4 8-8" />
+              <path d="M15 7h6v6" />
+            </svg>
+            <span>{sc.take}</span>
+          </div>
+        )
       )}
     </div>
   )
@@ -402,16 +400,18 @@ export function Stage() {
           <button className="crumb-home" onClick={() => store.leaveLesson()} data-guide="journey">
             <IconArrowLeft size={16} /> Journey
           </button>
-          <span className="crumb-sep" aria-hidden>
-            /
-          </span>
           <span className="crumb">{run.id === REVIEW_ID ? 'Review' : `Chapter ${sectionIndex(run.id) + 1} · ${sectionOf(run.id).title}`}</span>
           <span className="crumb-sep" aria-hidden>
             /
           </span>
           <b className="crumb now">{run.id === REVIEW_ID ? 'Tricky ideas' : lessonById(run.id).title}</b>
           <span className="crumb-step num">
-            step {run.i + 1} of {run.steps.length}
+            Step {run.i + 1} of {run.steps.length}
+          </span>
+          <span className="step-pills" aria-hidden>
+            {run.steps.map((st, k) => (
+              <i key={k} className={`${k < run.i ? 'done' : k === run.i ? 'now' : ''} ${st.detour ? 'detour' : ''}`} />
+            ))}
           </span>
         </nav>
       )}

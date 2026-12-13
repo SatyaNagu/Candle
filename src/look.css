@@ -2353,3 +2353,284 @@ h3 {
     font-size: 12.5px;
   }
 }
+
+/* ───────── lesson scenes ───────── */
+.scene {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 640 / 360;
+}
+.scene > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.scene-wick {
+  position: absolute;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: grid;
+  place-items: end center;
+  pointer-events: none;
+}
+.scene-wick .wick {
+  width: 100%;
+  height: auto;
+  animation: float 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 22px rgb(var(--flame-rgb) / 0.65));
+}
+.k-spark {
+  animation: twinkle 2.6s ease-in-out infinite;
+}
+.k-img {
+  animation: rise 600ms var(--ease) both;
+}
+
+/* ───────── the lesson screen ───────── */
+.crumbs {
+  margin: 0 20px;
+  padding: 16px 0 14px;
+  border-bottom: 1.5px solid var(--line);
+  gap: 14px;
+  font-size: 17px;
+}
+.crumb-home {
+  height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: 14px;
+  font-size: 17px;
+  color: var(--text);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line-hi);
+}
+.crumb-home:hover {
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(var(--lilac-rgb) / 0.7);
+}
+.crumb {
+  color: color-mix(in oklab, var(--text), var(--quiet) 20%);
+}
+.crumb-step {
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+}
+.step-pills {
+  display: flex;
+  gap: 5px;
+}
+.step-pills i {
+  width: 26px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line-hi);
+  transition: all 300ms var(--ease);
+}
+.step-pills i.done {
+  background: var(--mint);
+}
+.step-pills i.now {
+  width: 30px;
+  background: var(--flame);
+  box-shadow: 0 0 10px rgb(var(--flame-rgb) / 0.7);
+}
+.step-pills i.detour {
+  outline: 1.5px solid var(--lilac);
+  outline-offset: 1px;
+}
+
+.lesson-scene {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 4px;
+  padding: 18px 26px 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(700px 360px at 50% 70%, rgba(124, 77, 255, 0.2), transparent 70%);
+}
+.lesson-scene .eyebrow {
+  font-size: clamp(14px, 1.2vw, 19px);
+  text-align: center;
+}
+.ls-title {
+  margin: 0;
+  font-size: clamp(34px, 3.6vw, 58px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-align: center;
+  color: #fff;
+}
+.ls-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+}
+.ls-stage .scene {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+.takeaway {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex: none;
+  width: min(780px, 100%);
+  min-height: 58px;
+  padding: 8px 26px;
+  border-radius: 18px;
+  font-size: clamp(17px, 1.6vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  text-align: center;
+  color: color-mix(in oklab, var(--mint), #fff 30%);
+  background: linear-gradient(180deg, rgb(var(--mint-rgb) / 0.14), rgb(var(--mint-rgb) / 0.06));
+  box-shadow:
+    inset 0 0 0 1.5px rgb(var(--mint-rgb) / 0.55),
+    0 0 30px -10px rgb(var(--mint-rgb) / 0.5);
+  animation: rise 500ms var(--ease) 200ms both;
+}
+.takeaway svg {
+  flex: none;
+  color: var(--mint);
+}
+.takeaway.ask-turn {
+  color: var(--lilac-hi);
+  background: linear-gradient(180deg, rgb(var(--lilac-rgb) / 0.16), rgb(var(--lilac-rgb) / 0.06));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--lilac-rgb) / 0.55);
+}
+.takeaway.ask-turn .li {
+  color: var(--lilac);
+}
+
+/* Wick's side of a lesson */
+.lesson-top h3 {
+  font-size: 26px;
+}
+.lesson-body > .say,
+.lesson-body .say {
+  font-size: 18.5px;
+  line-height: 1.45;
+  color: var(--text);
+}
+.say b.kw,
+.msg-body b.kw {
+  color: var(--flame-hi);
+}
+.say b.kw-up,
+.msg-body b.kw-up,
+.why b.kw-up {
+  color: var(--mint);
+}
+.say b.kw-down,
+.msg-body b.kw-down,
+.why b.kw-down {
+  color: var(--rose);
+}
+.options,
+.why,
+.goal,
+.hint-area,
+.pro {
+  margin-left: 0;
+  padding-left: 0;
+}
+.idea-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.idea-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 74px;
+  padding: 10px 18px 10px 14px;
+  border-radius: 16px;
+  animation: rise 460ms var(--ease) both;
+}
+.idea-card + .idea-card {
+  animation-delay: 90ms;
+}
+.idea-card.tone-up {
+  background: linear-gradient(90deg, rgb(var(--mint-rgb) / 0.16), rgb(var(--mint-rgb) / 0.05));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--mint-rgb) / 0.45);
+}
+.idea-card.tone-down {
+  background: linear-gradient(90deg, rgb(var(--rose-rgb) / 0.17), rgb(var(--rose-rgb) / 0.05));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--rose-rgb) / 0.45);
+}
+.idea-card.tone-lilac {
+  background: linear-gradient(90deg, rgb(var(--lilac-rgb) / 0.18), rgb(var(--lilac-rgb) / 0.05));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--lilac-rgb) / 0.45);
+}
+.idea-card.tone-flame {
+  background: linear-gradient(90deg, rgb(var(--flame-rgb) / 0.13), rgb(var(--flame-rgb) / 0.04));
+  box-shadow: inset 0 0 0 1.5px rgb(var(--flame-rgb) / 0.45);
+}
+.idea-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 58px;
+  height: 52px;
+  padding-right: 14px;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.14);
+  box-sizing: content-box;
+}
+.idea-icon .i3d {
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+}
+.idea-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.idea-text b {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+.idea-text span {
+  font-size: 16px;
+  color: color-mix(in oklab, var(--text), var(--quiet) 15%);
+}
+.example-btn {
+  align-self: center;
+  border-radius: 999px;
+}
+.example-btn.on {
+  box-shadow: inset 0 0 0 1.5px rgb(var(--lilac-rgb) / 0.7);
+  background: rgb(var(--lilac-rgb) / 0.1);
+}
+.msg.example {
+  animation: msgin 360ms var(--ease) both;
+}
+.lesson-foot .btn.next {
+  gap: 10px;
+  padding: 0 22px;
+}
+.lesson-foot .btn.next .li {
+  flex: none;
+}
+
+.pic-scene .pic-stage {
+  height: auto;
+  padding: 0;
+}
+.pic-scene .pic-stage::after {
+  display: none;
+}
+.pic-scene .scene-wick {
+  display: none;
+}

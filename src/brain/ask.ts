@@ -11,7 +11,7 @@ export interface Reply {
   text: string
   links?: { label: string; lesson?: string; ask?: string }[]
   mood?: Mood
-  /** A picture that goes with the answer: 'stock', 'bitcoin' or 'sketch:<id>'. */
+  /** A picture that goes with the answer: 'stock', 'bitcoin', 'asset:<id>' or 'scene:<idea>'. */
   pic?: { id: string; caption: string }
 }
 
@@ -24,8 +24,8 @@ const PICS: Record<string, { id: string; caption: string }> = {
 /** The picture for a word: a special one, or the sketch of the idea it belongs to. */
 function picFor(word: Word): Reply['pic'] {
   if (PICS[word.t]) return PICS[word.t]
-  const c = CONCEPTS.find((k) => k.lesson === word.l && k.sketch)
-  return c ? { id: `sketch:${c.sketch}`, caption: word.t } : undefined
+  const c = CONCEPTS.find((k) => k.lesson === word.l)
+  return c ? { id: `scene:${c.id}`, caption: word.t } : undefined
 }
 
 /** One quiz question from a lesson you've done, with its answers as buttons. */

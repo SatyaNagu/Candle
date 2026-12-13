@@ -22,6 +22,10 @@ npm run dev      # opens Candle in your browser at http://localhost:5181
 - **Wick** — your tutor in the panel on the right. He teaches each lesson step by step in simple words (with a “grown-up words” toggle) and chats like a messenger: his bubbles on the left, yours in lavender on the right, with pictures inside his answers (a 3D pie for “what is a stock?”, the coin itself for Bitcoin, a sketch for most ideas). Two suggestion chips sit above the box where you type — on the Learn screen a word from your next lesson and **Quiz me** (a question from a lesson you’ve finished, answered with buttons), in the Trade room **Explain the chart** and **What are fees?**. He reads aloud with the best voice your browser has (the lavender button; the arrow beside it picks the voice), answers questions offline and comments on your trades as you make them.
 - **Your candles** — the strip along the bottom. Every lesson is a candle that fills as you master it and lights with a little flame when it’s done; a lock shows chapters that aren’t open yet. Tap any candle to open that lesson.
 
+**Every idea has its own 3D scene**
+
+Each of the 49 ideas in the course has an illustrated scene on the lesson screen — clay characters on a seesaw for supply and demand, a pie with your slice lifted out for stocks, a shield catching a falling price for stop-losses, a basket of eggs for spreading out, and so on — with Wick standing in it and a one-line takeaway underneath. Beside it, Wick's panel colours the key words (buying and rising in green, selling and falling in red), shows two idea cards, and has **Show me an example** for a second, everyday explanation. The scenes are drawn in code from a small kit of 3D pieces (`src/ui/scenes`); `import('/dev/scene-gallery.tsx').then((m) => m.show())` in the browser console shows them all at once while developing.
+
 **8 chapters · 56 lessons, unlocked in order**
 
 Basics · Charts · Orders · Risk · Strategies · Stocks · Crypto · Mindset

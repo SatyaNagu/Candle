@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { store, useStore, REVIEW_ID, type ChatMsg } from '../engine/store'
 import { lessonById, sectionOf, lessonNumber, LESSONS } from '../lessons'
-import { CONCEPT } from '../brain/concepts'
+import { CONCEPT, CONCEPTS } from '../brain/concepts'
 import { Wick } from './Wick'
 import { Sketch } from './Sketch'
 import { canSpeak, voiceList, currentVoiceInfo, onVoices } from '../fx/voice'
@@ -10,7 +10,10 @@ import { ASSET } from '../engine/assets'
 import { dayOf } from '../engine/market'
 import { clock } from '../engine/format'
 import { GLOSSARY } from '../brain/glossary'
-import { AssetIcon, BitcoinCoin, IconArrowLeft, IconArrowUp, IconBulb, IconChart, IconHelp, IconLayers, IconWave, Pie3D } from './icons'
+import { SCENES } from './scenes/scenes'
+import { IdeaCards, SceneView } from './scenes/View'
+import { sceneFor } from './Stage'
+import { AssetIcon, BitcoinCoin, IconArrowLeft, IconArrowRight, IconArrowUp, IconBulb, IconChart, IconHelp, IconLayers, IconWave, Pie3D } from './icons'
 
 /** Lesson text: **bold** and live prices like {price:BTC}. `limit` shows only the first characters (for typing). */
 export function Rich({ text, limit }: { text: string; limit?: number }) {
@@ -23,10 +26,23 @@ export function Rich({ text, limit }: { text: string; limit?: number }) {
         if (left <= 0) return null
         const t = p.t.slice(0, left)
         left -= p.t.length
-        return p.b ? <b key={i}>{t}</b> : <span key={i}>{t}</span>
+        return p.b ? (
+          <b key={i} className={toneOf(p.t)}>
+            {t}
+          </b>
+        ) : (
+          <span key={i}>{t}</span>
+        )
       })}
     </>
   )
+}
+
+/** Key words about buying and rising glow green; selling and falling glow red. */
+const UPWORD = /\b(buy|buys|buyer|buyers|buying|up|rise|rises|rising|grow|grows|growth|gain|gains|profit|profits|green|bull|bulls|higher|win|wins|climb|demand)\b/i
+const DOWNWORD = /\b(sell|sells|seller|sellers|selling|down|fall|falls|falling|drop|drops|loss|losses|lose|red|bear|bears|lower|crash|supply)\b/i
+function toneOf(t: string) {
+  return UPWORD.test(t) && !DOWNWORD.test(t) ? 'kw-up' : DOWNWORD.test(t) && !UPWORD.test(t) ? 'kw-down' : 'kw'
 }
 
 /** How many visible characters a lesson text has (without the ** marks). */
@@ -110,17 +126,6 @@ function HintBox({ level, text, formula, sketch, onMore, canMore }: { level: num
   )
 }
 
-function StepDots() {
-  const run = store.run!
-  return (
-    <div className="dots" aria-label={`Step ${run.i + 1} of ${run.steps.length}`}>
-      {run.steps.map((s, i) => (
-        <i key={i} className={`${i < run.i ? 'done' : i === run.i ? 'now' : ''} ${s.detour ? 'detour' : ''}`} />
-      ))}
-    </div>
-  )
-}
-
 function LessonPanel() {
   const run = store.run!
   const rs = store.runStep!
@@ -134,6 +139,12 @@ function LessonPanel() {
   const detour = rs.detour ? CONCEPT[rs.detour] : null
   const last = run.i === run.steps.length - 1
   const progress = (run.i + (st.complete ? 1 : 0)) / run.steps.length
+  const [example, setExample] = useState(false)
+  const sid = sceneFor(step, isReview ? (CONCEPT[step.concept ?? '']?.lesson ?? '') : run.id, rs.detour)
+  const sc = sid ? SCENES[sid] : null
+  const concept = CONCEPT[rs.detour ?? step.concept ?? ''] ?? CONCEPTS.find((c) => c.lesson === run.id)
+  // A fresh step starts with the example folded away.
+  useEffect(() => setExample(false), [run.id, run.i])
 
   let body: ReactNode = null
   if (step.kind === 'say') {
@@ -144,10 +155,22 @@ function LessonPanel() {
             🔁 Quick detour — <b>{detour.name}</b>, explained a new way
           </div>
         )}
-        <Bubble className="lesson-msg">
-          <Typed text={step.text} />
-        </Bubble>
-        {detour?.sketch && <Sketch id={detour.sketch} draw />}
+        <Typed text={step.text} />
+        {sc && <IdeaCards cards={sc.cards} />}
+        {concept && (
+          <>
+            <button className={`chip-q example-btn ${example ? 'on' : ''}`} onClick={() => setExample(!example)}>
+              <IconLayers /> <span>{example ? 'Hide the example' : 'Show me an example'}</span>
+            </button>
+            {example && (
+              <Bubble className="example" scrollTo>
+                <p>
+                  <Rich text={concept.retell} />
+                </p>
+              </Bubble>
+            )}
+          </>
+        )}
         {step.pro && (
           <div className={`pro ${pro ? 'open' : ''}`}>
             <button className="pro-toggle" onClick={() => setPro(!pro)}>
@@ -162,11 +185,9 @@ function LessonPanel() {
     body = (
       <>
         {detour && <div className="detour-tag">🔁 Let’s check {detour.name} again, a new way</div>}
-        <Bubble className="lesson-msg">
-          <p className="say q">
-            <Rich text={step.q} />
-          </p>
-        </Bubble>
+        <p className="say q">
+          <Rich text={step.q} />
+        </p>
         <div className="options">
           {(st.order.length ? st.order : step.options.map((_, k) => k)).map((i, pos) => {
             const o = step.options[i]
@@ -199,9 +220,7 @@ function LessonPanel() {
   } else if (step.kind === 'try' || step.kind === 'do') {
     body = (
       <>
-        <Bubble className="lesson-msg">
-          <Typed text={step.text} />
-        </Bubble>
+        <Typed text={step.text} />
         <div className={`goal ${st.complete ? 'met' : ''}`}>
           <span className="goal-box">{st.complete ? '✓' : ''}</span>
           <span>{step.goal}</span>
@@ -230,7 +249,6 @@ function LessonPanel() {
           </span>
           <h3>{isReview ? 'Practice your tricky ideas' : lesson!.title}</h3>
         </div>
-        <StepDots />
       </div>
       <div className={`lesson-body ${detour ? 'is-detour' : ''}`} key={run.id + run.i}>
         {body}
@@ -247,7 +265,8 @@ function LessonPanel() {
             </button>
           )}
           <button className="btn next" onClick={() => store.nextStep()} disabled={!st.complete} style={{ ['--p' as string]: progress }}>
-            <span>{last ? (isReview ? 'Finish review' : 'Light the candle 🔥') : 'Next'}</span>
+            <span>{last ? (isReview ? 'Finish review' : 'Light the candle') : 'Next'}</span>
+            <IconArrowRight />
           </button>
         </div>
       )}
@@ -515,9 +534,13 @@ function TestPanel() {
 }
 
 /** One of Wick's chat bubbles, with his little face beside it. */
-function Bubble({ children, pic, links, className = '' }: { children: ReactNode; pic?: ChatMsg['pic']; links?: ChatMsg['links']; className?: string }) {
+function Bubble({ children, pic, links, className = '', scrollTo }: { children: ReactNode; pic?: ChatMsg['pic']; links?: ChatMsg['links']; className?: string; scrollTo?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (scrollTo) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [scrollTo])
   return (
-    <div className={`msg wick ${className}`}>
+    <div ref={ref} className={`msg wick ${className}`}>
       <span className="msg-av">
         <Wick mood="happy" size={34} />
       </span>
@@ -559,9 +582,10 @@ function Pic({ pic }: { pic: NonNullable<ChatMsg['pic']> }) {
         <PicCandles />
       </span>
     )
+  else if (pic.id.startsWith('scene:') && SCENES[pic.id.slice(6)]) art = <SceneView id={pic.id.slice(6)} />
   else art = <Sketch id={pic.id.replace('sketch:', '')} />
   return (
-    <figure className={`msg-pic pic-${pic.id.startsWith('sketch:') ? 'sketch' : pic.id.startsWith('asset:') ? 'bitcoin' : pic.id}`}>
+    <figure className={`msg-pic pic-${pic.id.startsWith('sketch:') ? 'sketch' : pic.id.startsWith('scene:') ? 'scene' : pic.id.startsWith('asset:') ? 'bitcoin' : pic.id}`}>
       <div className="pic-stage">{art}</div>
       <figcaption>{pic.caption}</figcaption>
     </figure>
