@@ -15,12 +15,12 @@ export interface Playable {
 }
 
 /** Something in the picture you can tap. */
-const T = ({ on, children }: { on: () => void; children: ReactNode }) => (
+export const T = ({ on, children }: { on: () => void; children: ReactNode }) => (
   <g className="k-tap" onClick={on}>
     {children}
   </g>
 )
-const pick = <V,>(list: V[], i = 0) => list[Math.max(0, Math.min(list.length - 1, i))]
+export const pick = <V,>(list: V[], i = 0) => list[Math.max(0, Math.min(list.length - 1, i))]
 
 export const PLAY: Record<string, Playable> = {
   'supply-demand': {

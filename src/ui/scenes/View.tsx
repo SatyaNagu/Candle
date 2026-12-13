@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { KitDefs, TrendArrow } from './kit'
 import { PLAY } from './play'
+import { PLAY2 } from './play2'
 import { sfx } from '../../fx/sound'
 import { SCENES, type IdeaCard } from './scenes'
 import { Wick } from '../Wick'
@@ -10,12 +11,12 @@ import type { Mood } from '../../engine/store'
 /** A lesson scene: the 3D picture with Wick standing in it. Some you can play with. */
 export function SceneView({ id, mood, talking }: { id: string; mood?: Mood; talking?: boolean }) {
   const sc = SCENES[id]
-  const pl = PLAY[id]
+  const pl = PLAY[id] ?? PLAY2[id]
   const [st, setSt] = useState<Record<string, number>>(pl?.init ?? {})
   const [touched, setTouched] = useState(false)
   // A different scene starts fresh.
   useEffect(() => {
-    setSt(PLAY[id]?.init ?? {})
+    setSt((PLAY[id] ?? PLAY2[id])?.init ?? {})
     setTouched(false)
   }, [id])
   if (!sc) return null

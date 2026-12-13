@@ -4,11 +4,11 @@ import { createRoot } from 'react-dom/client'
 import { SCENES } from '../src/ui/scenes/scenes'
 import { SceneView } from '../src/ui/scenes/View'
 
-export function show(from = 0, count = 99) {
+export function show(from = 0, count = 99, only?: string[]) {
   const host = document.createElement('div')
   host.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;background:#0b0d1e;padding:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px'
   document.body.appendChild(host)
-  const ids = Object.keys(SCENES).slice(from, from + count)
+  const ids = (only ?? Object.keys(SCENES)).slice(from, from + count)
   createRoot(host).render(
     <>
       {ids.map((id) => (
