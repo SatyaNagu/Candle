@@ -260,6 +260,8 @@ class Store {
         this.chat = data.chat ?? []
         Object.assign(this.ui, data.ui ?? {}, { panel: 'home', mode: 'learn', orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })
         this.ui.overlays = { ...this.ui.overlays, ...(data.ui?.overlays ?? {}) }
+        // A voice from the removed neural voice feature is no longer available.
+        if (this.ui.voiceName?.startsWith('kokoro:')) this.ui.voiceName = null
         // Tools added in later versions unlock for lessons already finished.
         for (const l of LESSONS) if (this.lessons[l.id]?.done) for (const tool of l.unlocks ?? []) this.tools.add(tool)
         return

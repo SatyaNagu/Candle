@@ -6,6 +6,16 @@ import { App } from './App'
 import { store } from './engine/store'
 
 store.start()
+
+// Free what the removed neural voice feature stored in the browser (model copy and settings).
+try {
+  void caches?.delete('transformers-cache')
+  void caches?.delete('kokoro-voices')
+  localStorage.removeItem('candle.voice.lastUsed')
+  localStorage.removeItem('candle.voice.threads')
+} catch {
+  /* storage not available */
+}
 // Handy for checking things from the browser console while developing.
 if (import.meta.env.DEV) (window as unknown as { candle: typeof store }).candle = store
 createRoot(document.getElementById('root')!).render(<App />)
