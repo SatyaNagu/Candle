@@ -78,7 +78,7 @@ export const PALETTES = {
 } satisfies Record<string, Palette>
 
 export type PaletteId = keyof typeof PALETTES
-export const DEFAULT_PALETTE: PaletteId = 'candle'
+export const DEFAULT_PALETTE: PaletteId = 'acid'
 
 let current: Palette = PALETTES[DEFAULT_PALETTE]
 let version = 0

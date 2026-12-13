@@ -7,62 +7,62 @@
 
 :root {
   /* The palette (theme.ts can swap all of these at once). */
-  --bg: #16111b;
-  --bg-rgb: 22 17 27;
-  --bg-deep: #110d16;
-  --bg-deep-rgb: 17 13 22;
-  --raise: #211a2a;
-  --raise-rgb: 33 26 42;
-  --raise-2: #2b2238;
-  --raise-2-rgb: 43 34 56;
-  --line: #382c47;
-  --line-rgb: 56 44 71;
-  --line-hi: #4a3d5c;
-  --line-hi-rgb: 74 61 92;
-  --text: #f6f0f8;
-  --text-rgb: 246 240 248;
-  --quiet: #a99db8;
-  --quiet-rgb: 169 157 184;
-  --faint: #6f6480;
-  --faint-rgb: 111 100 128;
-  --flame: #ffa24a;
-  --flame-rgb: 255 162 74;
-  --flame-hi: #ffd27a;
-  --flame-hi-rgb: 255 210 122;
-  --flame-lo: #ff6f5a;
-  --flame-lo-rgb: 255 111 90;
-  --flame-pale: #fff3c4;
-  --flame-pale-rgb: 255 243 196;
-  --on-flame: #1b0f06;
-  --on-flame-rgb: 27 15 6;
-  --lilac: #b4a5ff;
-  --lilac-rgb: 180 165 255;
-  --lilac-hi: #d6ccff;
-  --lilac-hi-rgb: 214 204 255;
-  --violet: #b48cff;
-  --violet-rgb: 180 140 255;
-  --sky: #5fb4ff;
-  --sky-rgb: 95 180 255;
-  --mint: #45e6a8;
-  --mint-rgb: 69 230 168;
-  --mint-hi: #8ff5cb;
-  --mint-hi-rgb: 143 245 203;
-  --mint-deep: #2fcf8f;
-  --mint-deep-rgb: 47 207 143;
-  --on-mint: #0d1f17;
-  --on-mint-rgb: 13 31 23;
-  --rose: #ff4f7b;
-  --rose-rgb: 255 79 123;
-  --rose-hi: #ff8fab;
-  --rose-hi-rgb: 255 143 171;
-  --rose-deep: #e0335f;
-  --rose-deep-rgb: 224 51 95;
+  --bg: #12111a;
+  --bg-rgb: 18 17 26;
+  --bg-deep: #0c0b12;
+  --bg-deep-rgb: 12 11 18;
+  --raise: #1b1a25;
+  --raise-rgb: 27 26 37;
+  --raise-2: #252430;
+  --raise-2-rgb: 37 36 48;
+  --line: #343341;
+  --line-rgb: 52 51 65;
+  --line-hi: #454454;
+  --line-hi-rgb: 69 68 84;
+  --text: #f4f4f7;
+  --text-rgb: 244 244 247;
+  --quiet: #a4a3b4;
+  --quiet-rgb: 164 163 180;
+  --faint: #6b6a7a;
+  --faint-rgb: 107 106 122;
+  --flame: #d4ff3f;
+  --flame-rgb: 212 255 63;
+  --flame-hi: #efffa6;
+  --flame-hi-rgb: 239 255 166;
+  --flame-lo: #9fe02a;
+  --flame-lo-rgb: 159 224 42;
+  --flame-pale: #fbffe0;
+  --flame-pale-rgb: 251 255 224;
+  --on-flame: #1a2300;
+  --on-flame-rgb: 26 35 0;
+  --lilac: #b9a6ff;
+  --lilac-rgb: 185 166 255;
+  --lilac-hi: #ddd3ff;
+  --lilac-hi-rgb: 221 211 255;
+  --violet: #c59bff;
+  --violet-rgb: 197 155 255;
+  --sky: #6cc4ff;
+  --sky-rgb: 108 196 255;
+  --mint: #4ef0b8;
+  --mint-rgb: 78 240 184;
+  --mint-hi: #a7f8dc;
+  --mint-hi-rgb: 167 248 220;
+  --mint-deep: #27cf96;
+  --mint-deep-rgb: 39 207 150;
+  --on-mint: #03201a;
+  --on-mint-rgb: 3 32 26;
+  --rose: #ff4f6d;
+  --rose-rgb: 255 79 109;
+  --rose-hi: #ff94a5;
+  --rose-hi-rgb: 255 148 165;
+  --rose-deep: #e02f4f;
+  --rose-deep-rgb: 224 47 79;
   --on-rose: #2a0010;
   --on-rose-rgb: 42 0 16;
-  --gold: #ffc94d;
-  --gold-rgb: 255 201 77;
-  --ink: #2a1830;
-  --ink-rgb: 42 24 48;
+  --gold: #ffd84d;
+  --gold-rgb: 255 216 77;
+  --ink: #1c2400;
+  --ink-rgb: 28 36 0;
   --line-soft: rgba(255, 255, 255, 0.07);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
   --r-lg: 22px;
@@ -110,6 +110,8 @@ button {
 button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+  /* Switched-off buttons go grey instead of a muddy shade of the main colour. */
+  filter: saturate(0.2);
 }
 
 :focus-visible {
@@ -4565,4 +4567,9 @@ b {
 }
 .chapter.locked .ch-lessons {
   opacity: 0.6;
+}
+
+/* Keep "Read aloud" on one line when Wick's subtitle is long. */
+.voice-ctl .icon-btn.read {
+  white-space: nowrap;
 }
