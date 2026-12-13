@@ -4,6 +4,7 @@ import type { Store, Mood } from '../engine/store'
 import { GLOSSARY, type Word } from './glossary'
 import { CONCEPTS } from './concepts'
 import { checkClaims, soundsLikeCheck, verdictText } from './check'
+import { search, type Card } from './knowledge'
 import { ASSETS, ASSET } from '../engine/assets'
 import { LESSONS, lessonById } from '../lessons'
 import { usd, pct, price } from '../engine/format'
@@ -37,6 +38,19 @@ function currentIdea(s: Store) {
   if (!s.run || !rs) return null
   const id = rs.detour ?? rs.step.concept
   return CONCEPTS.find((c) => c.id === id) ?? CONCEPTS.find((c) => c.lesson === s.run!.id) ?? null
+}
+
+/** Turns the best card into Wick's answer. */
+function replyFor(card: Card, s: Store, q: string): Reply {
+  const link = card.lesson && card.lesson !== s.run?.id ? lessonLink(card.lesson) : undefined
+  if (card.kind === 'word' && card.word) return { text: card.word.d, links: link, mood: 'happy', pic: picFor(card.word) }
+  if (card.kind === 'idea') {
+    const c = CONCEPTS.find((k) => `idea:${k.id}` === card.id)!
+    return { text: /\bwhy\b|example|explain/.test(q) ? `${c.remind} ${c.retell}` : c.remind, links: link, mood: 'happy', pic: { id: `scene:${c.id}`, caption: c.name } }
+  }
+  if (card.kind === 'help') return { text: card.text, mood: 'happy' }
+  if (card.kind === 'asset') return { text: card.text, mood: 'happy', pic: { id: card.id, caption: card.title } }
+  return { text: `From “${card.title}”: ${card.text}`, links: link, mood: 'happy' }
 }
 
 /** One quiz question from a lesson you've done, with its answers as buttons. */
@@ -79,11 +93,6 @@ function explainChart(s: Store): Reply {
   }
 }
 
-const STOP = new Set(
-  'a an the is are was were be to of and or in on at for with what whats what\'s how why when who which do does did i me my you your it its this that these those can could should would will about explain tell mean means meaning define like im i\'m please just so if than then there their them they we our us get got have has had am not no yes'.split(
-    ' ',
-  ),
-)
 
 const norm = (s: string) =>
   s
@@ -93,7 +102,6 @@ const norm = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
-const words = (s: string) => norm(s).split(' ').filter((w) => w && !STOP.has(w))
 
 function has(q: string, phrase: string) {
   const p = phrase.toLowerCase()
@@ -265,6 +273,10 @@ export function answer(s: Store, raw: string): Reply {
       mood: 'happy',
     }
 
+  if (/\b(is (this|it|that) (real|fake|pretend)|real or (fake|pretend)|fake money|pretend money|play money)\b/.test(q)) {
+    const card = search('is this real money pretend')[0]?.card
+    if (card) return { text: card.text, mood: 'happy' }
+  }
   if (/(real money|real trading|real account|which (app|broker|exchange)|start (trading|investing) for real|ready for real)/.test(q))
     return {
       text: 'Before real money: finish practising here, start tiny, use a regulated broker or exchange, turn on two-factor login, and never invest money you need for rent, food or school. I can\'t recommend a specific company, but the last Tips lesson has a checklist.',
@@ -303,29 +315,10 @@ export function answer(s: Store, raw: string): Reply {
     }
   }
 
-  const word = findWord(q, s.run?.id)
-  if (word) return { text: word.d, links: word.l === s.run?.id ? undefined : lessonLink(word.l), mood: 'happy', pic: picFor(word) }
-
-  // Last try: find the lesson that talks most about these words.
-  const ws = words(q)
-  if (ws.length) {
-    let best = null as null | { id: string; score: number; text: string }
-    for (const l of LESSONS) {
-      const hay = norm([l.title, l.sum, ...l.steps.map((st) => ('text' in st ? st.text : st.q))].join(' '))
-      let score = 0
-      for (const w of ws) if (w.length > 2 && hay.includes(w)) score += w.length > 5 ? 2 : 1
-      if (score > (best?.score ?? 1)) {
-        const first = l.steps.find((st) => st.kind === 'say')
-        best = { id: l.id, score, text: first && 'text' in first ? first.text : l.sum }
-      }
-    }
-    if (best)
-      return {
-        text: `Good question! That's part of "${lessonById(best.id).title}". The short version: ${best.text.replace(/\*\*/g, '')}`,
-        links: lessonLink(best.id),
-        mood: 'thinking',
-      }
-  }
+  // Search everything Candle teaches for the best answer.
+  const hits = search(raw, s.run?.id)
+  // Only answer when enough of the question is really about this card.
+  if (hits[0] && hits[0].score >= 2.5 && (hits[0].phrase || (hits[0].domain && hits[0].cover >= 0.5))) return replyFor(hits[0].card, s, q)
 
   if (here)
     return {
