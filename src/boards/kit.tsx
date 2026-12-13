@@ -85,7 +85,7 @@ export function linePath(values: (number | null)[], x: (i: number) => number, y:
 export function Frame({ title, children, foot }: { title: string; children: ReactNode; foot?: ReactNode }) {
   return (
     <div className="board">
-      <h3 className="board-title">{title}</h3>
+      <h3 className="board-title">{title.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</h3>
       <div className="board-body">{children}</div>
       {foot && <div className="board-foot">{foot}</div>}
     </div>

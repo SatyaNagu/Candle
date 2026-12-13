@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Blob, KitDefs, Label, seesaw } from '../ui/scenes/kit'
 import { type BoardProps, useGoal, Slider, scaler, linePath, Frame, money, pctS } from './kit'
 import { DragNumber } from '../ui/DragNumber'
 import { store } from '../engine/store'
@@ -107,6 +108,33 @@ export function Chain(props: BoardProps) {
 }
 
 // ───────── tug of war: buyers vs sellers ─────────
+/** The seesaw: more buyers tip it their way, and the price climbs. */
+function TugScene({ buyers, sellers, knot }: { buyers: number; sellers: number; knot: number }) {
+  const deg = -knot * 13
+  const s = seesaw(260, 132, deg, 380)
+  const nb = Math.max(1, Math.min(4, Math.round(buyers / 25)))
+  const ns = Math.max(1, Math.min(4, Math.round(sellers / 25)))
+  const bWin = buyers > sellers + 5
+  const sWin = sellers > buyers + 5
+  return (
+    <svg viewBox="0 0 520 220" className="tug-scene" aria-label={`${nb} buyers and ${ns} sellers`}>
+      <KitDefs />
+      <ellipse cx="260" cy="200" rx="230" ry="26" fill="url(#k-floor)" />
+      {s.node}
+      {[-170, -125, -80, -35].slice(0, nb).map((d) => {
+        const [x, y] = s.at(d)
+        return <Blob key={d} x={x} y={y} s={0.72} tone="mint" face={bWin ? 'happy' : sWin ? 'sad' : 'calm'} />
+      })}
+      {[170, 125, 80, 35].slice(0, ns).map((d) => {
+        const [x, y] = s.at(d)
+        return <Blob key={d} x={x} y={y} s={0.72} tone="rose" face={sWin ? 'happy' : bWin ? 'sad' : 'calm'} />
+      })}
+      <Label x={s.at(-110)[0]} y={Math.min(s.at(-110)[1] - 92, 60)} text={`Buyers ${buyers}`} tone="mint" size={17} />
+      <Label x={s.at(110)[0]} y={Math.min(s.at(110)[1] - 92, 60)} text={`Sellers ${sellers}`} tone="rose" size={17} />
+    </svg>
+  )
+}
+
 export function TugOfWar(props: BoardProps) {
   const [buyers, setBuyers] = useState(50)
   const [sellers, setSellers] = useState(50)
@@ -139,13 +167,7 @@ export function TugOfWar(props: BoardProps) {
   return (
     <Frame title="🪢 Buyers vs sellers">
       <div className="tug">
-        <div className="rope">
-          <span className="team down">sellers {'🙋'.repeat(Math.max(1, Math.round(sellers / 25)))}</span>
-          <div className="rope-line">
-            <i style={{ left: `${50 + knot * 40}%` }} />
-          </div>
-          <span className="team up">{'🙋'.repeat(Math.max(1, Math.round(buyers / 25)))} buyers</span>
-        </div>
+        <TugScene buyers={buyers} sellers={sellers} knot={knot} />
         <svg viewBox="0 0 520 200" className="plot">
           <line x1="0" x2="520" y1={s.y(120)} y2={s.y(120)} className="goal-line" />
           <text x="8" y={s.y(120) - 6} className="svg-small">
@@ -158,8 +180,8 @@ export function TugOfWar(props: BoardProps) {
           {reached.current && !ok && <span className="quiet"> — now push it back down!</span>}
         </p>
         <div className="row2">
-          <Slider label="Buyers 🙋" value={buyers} min={0} max={100} onChange={setBuyers} guide hot={props.hint >= 2 && !reached.current} />
-          <Slider label="Sellers 🙋" value={sellers} min={0} max={100} onChange={setSellers} hot={props.hint >= 2 && reached.current} />
+          <Slider label="Buyers" value={buyers} min={0} max={100} onChange={setBuyers} guide hot={props.hint >= 2 && !reached.current} />
+          <Slider label="Sellers" value={sellers} min={0} max={100} onChange={setSellers} hot={props.hint >= 2 && reached.current} />
         </div>
       </div>
     </Frame>

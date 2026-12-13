@@ -5,7 +5,9 @@ import { CandleBuilder, Wicks, TrendSpot, Levels, Volume, MovingAverage, Rsi } f
 import { Orders, Book, Storm, Sizer, RiskReward, Baskets, Leverage, Drawdown } from './risk'
 import { Snowball, Dca, Backtest, PeBoard, Dividend, Halving, Mcap, Peg } from './money'
 import { Sorter, Seed } from './cards'
-import { store, useStore } from '../engine/store'
+import { store, useStore, REVIEW_ID } from '../engine/store'
+import { lessonById } from '../lessons'
+import { IconCheck, Img3D } from '../ui/icons'
 
 export const BOARDS: Record<string, ComponentType<BoardProps>> = {
   slices: Slices,
@@ -42,7 +44,7 @@ export const BOARDS: Record<string, ComponentType<BoardProps>> = {
   seed: Seed,
 }
 
-/** The lesson board for the current step, shown on the stage. */
+/** The lesson board for the current step, on its own stage with the goal underneath. */
 export function BoardHost() {
   useStore('ui')
   const run = store.run
@@ -51,10 +53,17 @@ export function BoardHost() {
   const Board = BOARDS[step.board.id]
   if (!Board) return <p className="quiet">This board is missing.</p>
   const complete = run.st.complete
+  const lesson = run.id === REVIEW_ID ? null : lessonById(run.id)
   return (
     <div className={`board-host ${complete ? 'complete' : ''}`}>
+      <span className="eyebrow">Try it yourself{lesson ? ` · ${lesson.title}` : ''}</span>
       <Board key={`${run.id}-${run.i}`} done={complete} onDone={() => store.boardDone()} hint={run.st.hints} p={step.board.props ?? {}} />
-      {complete && step.kind === 'try' && <div className="board-done">✓ {step.goal}</div>}
+      {step.kind === 'try' && (
+        <div className={`takeaway goal-banner ${complete ? 'met' : ''}`}>
+          {complete ? <IconCheck size={28} /> : <Img3D name="bullseye" size={34} />}
+          <span>{complete ? `Done! ${step.goal}` : step.goal}</span>
+        </div>
+      )}
     </div>
   )
 }

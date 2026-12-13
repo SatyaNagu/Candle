@@ -59,6 +59,7 @@ function LessonChart({ focus }: { focus: Focus }) {
 
 /** The scene for a lesson step: its idea's, or the lesson's main idea. */
 export function sceneFor(step: Step, lessonId: string, detour?: string): string | undefined {
+  if (LESSONS.find((l) => l.id === lessonId)?.test) return 'test'
   return sceneId(detour) ?? sceneId(step.concept) ?? CONCEPTS.map((c) => (c.lesson === lessonId ? sceneId(c.id) : undefined)).find(Boolean)
 }
 

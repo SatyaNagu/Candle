@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { store, useStore } from '../engine/store'
+import { Img3D } from './icons'
 import { ChartCanvas, type ChartLine, type ChartHandle } from './chart/ChartCanvas'
 import { DragNumber } from './DragNumber'
 import { usd, pct, price as fmtPrice } from '../engine/format'
@@ -104,6 +105,20 @@ export function TestStage() {
           onDrag={onDrag}
         />
       </div>
+      {t.finished ? (
+        <div className="test-done">
+          <Img3D name="trophy" size={84} />
+          <div>
+            <b className="num">{Math.round(t.score * 100)}%</b>
+            <span>Test score — see Wick’s report on the right</span>
+          </div>
+        </div>
+      ) : (
+        <div className={`takeaway test-banner ${task ? 'ask-turn' : ''}`}>
+          {task ? <Img3D name="bullseye" size={34} /> : <Img3D name="hourglass_done" size={34} />}
+          <span>{task ? 'Your move — the task is on the right' : 'Watching the market… I’ll pause when it’s your move'}</span>
+        </div>
+      )}
       <div className="test-bar glass">
         <div className="replay">
           <span className="num quiet">

@@ -126,6 +126,36 @@ function HintBox({ level, text, formula, sketch, onMore, canMore }: { level: num
   )
 }
 
+/** Questions you asked Wick during this step, answered right inside the lesson. */
+function StepChat({ from }: { from: number }) {
+  const msgs = store.chat.slice(from)
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!msgs.length) return
+    const t = window.setTimeout(() => end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60)
+    return () => window.clearTimeout(t)
+  }, [msgs.length])
+  if (!msgs.length) return null
+  return (
+    <div className="step-chat">
+      {msgs.map((m, i) =>
+        m.from === 'me' ? (
+          <div key={i} className="msg me">
+            <p>{m.text}</p>
+          </div>
+        ) : (
+          <Bubble key={i} pic={m.pic} links={m.links?.some((l) => l.lesson !== store.run?.id) ? m.links.filter((l) => l.lesson !== store.run?.id) : undefined}>
+            <p>
+              <Rich text={m.text} />
+            </p>
+          </Bubble>
+        ),
+      )}
+      <div ref={end} />
+    </div>
+  )
+}
+
 function LessonPanel() {
   const run = store.run!
   const rs = store.runStep!
@@ -253,6 +283,7 @@ function LessonPanel() {
       <div className={`lesson-body ${detour ? 'is-detour' : ''}`} key={run.id + run.i}>
         {body}
         {showHint && <HintBox level={st.hints} text={hint} formula={g?.formula} sketch={g?.sketch} onMore={() => store.useHint()} canMore={st.hints < 2} />}
+        <StepChat from={st.chatFrom ?? store.chat.length} />
       </div>
       {step.kind !== 'test' && (
         <div className="lesson-foot">

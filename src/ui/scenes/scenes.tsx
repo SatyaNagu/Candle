@@ -26,6 +26,29 @@ const idea = (title: string, sub: string, icon: IdeaCard['icon'], tone: IdeaCard
 const bg = (pts: number[][], tone: 'mint' | 'rose' | 'lilac' = 'mint') => <GlowLine pts={pts} tone={tone} w={3} arrow opacity={0.75} />
 
 export const SCENES: Record<string, Scene> = {
+  // ───────── chapter tests ─────────
+  test: {
+    art: () => (
+      <>
+        <Floor />
+        {bg([[50, 270], [130, 230], [200, 250], [280, 190], [360, 210], [450, 140], [590, 90]])}
+        {[90, 150, 470, 530].map((x, i) => (
+          <Candle key={x} x={x} top={180 - i * 18} h={46 + (i % 2) * 20} up={i !== 1} w={24} />
+        ))}
+        <path d="M222,300 v16 a98 20 0 0 0 196 0 v-16 z" fill="#2b1c78" />
+        <ellipse cx="320" cy="300" rx="98" ry="20" fill="url(#k-plank)" />
+        <ellipse cx="320" cy="300" rx="98" ry="20" fill="none" stroke={COLOR.flame} strokeOpacity="0.5" strokeWidth="1.5" />
+        <Img name="trophy" x={400} y={236} s={110} />
+        <Label x={320} y={60} text="Your move, live" tone="flame" />
+        <Spark x={210} y={110} />
+        <Spark x={470} y={90} s={0.8} color="#fff" />
+      </>
+    ),
+    wick: [270, 296, 84, 'excited'],
+    take: 'A real market replays — I pause whenever it’s your move.',
+    cards: [idea('Real tasks', 'Buy, sell and set stops on a live replay', 'bullseye', 'flame'), idea('Hints cost a little', 'So your score stays honest', 'light_bulb')],
+  },
+
   // ───────── Basics ─────────
   trading: {
     art: () => (

@@ -83,6 +83,8 @@ interface StepState {
   hints: number
   /** The order the answer options are shown in (shuffled every time). */
   order: number[]
+  /** Questions you asked Wick on this step start here in the chat. */
+  chatFrom: number
 }
 
 interface MissionState {
@@ -686,7 +688,7 @@ class Store {
   }
 
   private freshStep(): StepState {
-    return { picked: null, attempts: 0, complete: false, skipped: false, hints: 0, order: [] }
+    return { picked: null, attempts: 0, complete: false, skipped: false, hints: 0, order: [], chatFrom: this.chat.length }
   }
 
   /** Slip in a retelling of a weak idea from an earlier chapter, once per lesson. */
@@ -1164,8 +1166,13 @@ class Store {
       reply = brainAnswer(this, q)
     }
     this.chat.push({ from: 'wick', text: reply.text, links: reply.links, pic: reply.pic })
-    if (this.chat.length > 40) this.chat.splice(0, this.chat.length - 40)
-    this.ui.panel = 'chat'
+    if (this.chat.length > 40) {
+      const cut = this.chat.length - 40
+      this.chat.splice(0, cut)
+      if (this.run) this.run.st.chatFrom = Math.max(0, this.run.st.chatFrom - cut)
+    }
+    // In a lesson the answer appears right inside it, so Back and Next stay where they are.
+    this.ui.panel = this.run ? 'lesson' : 'chat'
     this.setMood(reply.mood ?? 'happy')
     this.readAloud(reply.text)
     sfx('tap')
