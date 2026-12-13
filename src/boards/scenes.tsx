@@ -4,7 +4,7 @@ import { Blob, Burst, Coin, Img, KitDefs, Label, PieBig, Spark, seesaw, COLOR, B
 
 const money = (v: number) => '$' + Math.round(v).toLocaleString('en-US')
 
-function Stage({ children, label }: { children: ReactNode; label: string }) {
+export function Stage({ children, label }: { children: ReactNode; label: string }) {
   return (
     <svg viewBox="0 0 520 170" className="board-scene" aria-label={label}>
       <KitDefs />

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { BookScene, OrderScene, ScaleScene, SlideScene } from './scenes2'
 import { BasketScene, LeverageScene, SizerScene, StormScene } from './scenes'
 import { type BoardProps, useGoal, Slider, scaler, linePath, Frame, money, pctS } from './kit'
 import { makePath, Rng } from '../engine/rng'
@@ -51,6 +52,7 @@ export function Orders(props: BoardProps) {
         </>
       }
     >
+      <OrderScene mode={mode} filled={filled} />
       <div
         className="drag-plot"
         onPointerMove={(e) => {
@@ -143,6 +145,7 @@ export function Book(props: BoardProps) {
         </>
       }
     >
+      <BookScene eaten={left.filter((q) => q === 0).length} avg={last ? last.avg : null} />
       <div className="split">
         <div className="book">
           {[...ASKS]
@@ -329,6 +332,7 @@ export function RiskReward(props: BoardProps) {
         </button>
       }
     >
+      <ScaleScene rr={rr} win={win} end={ran ? ran.end : null} />
       <div className="row2">
         <Slider label="Reward for each $1 risked" value={rr} min={0.5} max={5} step={0.5} onChange={setRr} show={`1 : ${rr}`} />
         <Slider label="How often you win" value={win} min={20} max={80} onChange={setWin} show={`${win}%`} />
@@ -479,6 +483,7 @@ export function Drawdown(props: BoardProps) {
   const need = 100 / Math.max(1, left) - 1
   return (
     <Frame title="📉 The slide and the ladder">
+      <SlideScene loss={loss} need={need} />
       <div className="dd">
         <div className="dd-bar">
           <i style={{ height: '100%' }} className="up-fill" />

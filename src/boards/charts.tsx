@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { AverageScene, CandleScene, CrowdScene, DetectiveScene, LevelsScene, RiverScene, ThermoScene } from './scenes2'
 import { type BoardProps, useGoal, Slider, scaler, linePath, Frame, money } from './kit'
 import { makePath, Rng } from '../engine/rng'
 import { sma, rsi as rsiOf } from '../ui/chart/indicators'
@@ -71,6 +72,7 @@ export function CandleBuilder(props: BoardProps) {
   )
   return (
     <Frame title="🕯️ Build a candle">
+      <CandleScene o={v.o} c={v.c} h={v.h} l={v.l} />
       <div className="split">
         <svg ref={svg} viewBox="0 0 260 240" className="builder" onPointerMove={move} onPointerUp={() => (dragging.current = null)} onPointerLeave={() => (dragging.current = null)}>
           <line x1="130" x2="130" y1={Y(v.h)} y2={Y(v.l)} className={up ? 'stroke-up' : 'stroke-down'} strokeWidth="4" />
@@ -109,6 +111,7 @@ export function Wicks(props: BoardProps) {
   useGoal(allRight, props)
   return (
     <Frame title="🕵️ Candle detective">
+      <DetectiveScene named={Object.keys(picks).length} total={order.length} done={allRight} />
       <div className="wick-cards">
         {order.map((k, slot) => {
           const s = SHAPES[k]
@@ -151,6 +154,7 @@ export function TrendSpot(props: BoardProps) {
   useGoal(right, props)
   return (
     <Frame title="🌊 Which way is the river flowing?" foot={<button className="btn ghost" onClick={() => (setRound((r) => r + 1), setAns({}))}>New charts</button>}>
+      <RiverScene answered={Object.keys(ans).length} total={charts.length} right={right} />
       <div className="trend-cards">
         {charts.map((c, i) => {
           const s = scaler(c.path, 220, 120, 8)
@@ -201,6 +205,7 @@ export function Levels(props: BoardProps) {
   useGoal(checked && ok, props)
   return (
     <Frame title="🏀 Find the floor and the ceiling" foot={<button className="btn buy" onClick={() => setChecked(true)}>Check my lines</button>}>
+      <LevelsScene ok={ok} checked={checked} />
       <div
         ref={svg as unknown as React.RefObject<HTMLDivElement>}
         className="drag-plot"
@@ -276,6 +281,7 @@ export function Volume(props: BoardProps) {
   useGoal(pick === realIdx, props)
   return (
     <Frame title={props.p.mode === 'breakout' ? '🚪 Real breakout or fakeout?' : '📊 Which breakout would you trust?'}>
+      <CrowdScene picked={pick !== null} right={pick === realIdx} />
       <div className="trend-cards two">
         {sets.map((set, i) => {
           const shown = pick === null ? set.slice(0, 31) : set
@@ -305,6 +311,7 @@ export function MovingAverage(props: BoardProps) {
   const avg = sma(path, n)
   return (
     <Frame title="📈 Smooth the wiggles">
+      <AverageScene n={n} />
       <svg viewBox="0 0 560 230" className="plot">
         <path d={linePath(path, s.x, s.y)} className="stroke-quiet thin" />
         <path d={linePath(avg, s.x, s.y)} className="stroke-ma" />
@@ -346,6 +353,7 @@ export function Rsi(props: BoardProps) {
   const x = s.x(i)
   return (
     <Frame title="🏃 The speed meter">
+      <ThermoScene v={v} />
       <svg viewBox="0 0 560 260" className="plot">
         <path d={linePath(path, s.x, s.y)} className="stroke-quiet" />
         <rect x="12" y={180} width="536" height={24} className="rsi-hot" />

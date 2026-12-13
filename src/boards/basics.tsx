@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { CakeScene, ChainScene, ClockScene, ProfitScene, SlicesScene, SpreadScene } from './scenes2'
 import { Blob, KitDefs, Label, seesaw } from '../ui/scenes/kit'
 import { type BoardProps, useGoal, Slider, scaler, linePath, Frame, money, pctS } from './kit'
 import { DragNumber } from '../ui/DragNumber'
@@ -34,6 +35,7 @@ export function Slices(props: BoardProps) {
         </>
       }
     >
+      <SlicesScene n={n} value={value} />
       <div className="split">
         <svg viewBox="0 0 260 260" className="pie" data-guide="board">
           {own.map((o, i) => (
@@ -85,6 +87,7 @@ export function Chain(props: BoardProps) {
   useGoal(tampered, props)
   return (
     <Frame title="⛓️ The shared notebook" foot={<button className="btn ghost" onClick={() => setPages(PAGES)}>Put it back</button>}>
+      <ChainScene tampered={tampered} />
       <div className="chain">
         {pages.map((p, i) => (
           <div key={i} className={`block ${broken[i] ? 'broken' : ''}`}>
@@ -198,6 +201,7 @@ export function Cake(props: BoardProps) {
   const angle = Math.max(0.02, frac * 2 * Math.PI * 400)
   return (
     <Frame title="🎂 How big is your slice?">
+      <CakeScene usd={usd} frac={frac} />
       <div className="split">
         <div className="center-col">
           <DragNumber
@@ -251,6 +255,7 @@ export function Profit(props: BoardProps) {
   useGoal(Math.abs(r - 0.5) < 0.0001, props)
   return (
     <Frame title="📏 Profit, loss and percent">
+      <ProfitScene buy={buy} sell={sell} />
       <div className="pl">
         <div className="pl-col">
           <span className="quiet">You buy at</span>
@@ -293,6 +298,7 @@ export function Spread(props: BoardProps) {
   const q = store.market.quote(store.ui.asset)
   return (
     <Frame title="🍎 The fruit stand">
+      <SpreadScene busy={busy} coins={coins} apples={apples} />
       <div className="split">
         <div className="stand">
           <div className="stand-board">
@@ -370,6 +376,7 @@ export function Clock(props: BoardProps) {
   const h12 = ((Math.floor(min / 60) + 11) % 12) + 1
   return (
     <Frame title="🕰️ Spin the clock">
+      <ClockScene open={main} night={min < 360 || min >= 1080} />
       <div className="split">
         <svg ref={svg} viewBox="0 0 220 220" className="dial" onPointerDown={drag} onPointerMove={drag} data-guide="board">
           <circle cx="110" cy="110" r="96" className="dial-ring" />

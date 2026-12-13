@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { KeyScene, MailScene } from './scenes2'
 import { type BoardProps, useGoal, Frame } from './kit'
 
 // Sorting games: one card at a time, two choices, instant feedback.
@@ -127,6 +128,7 @@ export function Sorter(props: BoardProps) {
   const tilt = useMemo(() => ((cur ?? 0) % 2 ? -2 : 2), [cur])
   return (
     <Frame title={deck.title}>
+      <MailScene right={right} total={total} left={queue.length} ok={feedback ? feedback.ok : null} />
       <div className="sorter">
         <div className="sorter-progress">
           {deck.cards.map((_, i) => (
@@ -173,6 +175,7 @@ export function Seed(props: BoardProps) {
   const c = SEED_CASES[i]
   return (
     <Frame title="🔑 Guard the master key">
+      <KeyScene step={i} total={SEED_CASES.length} wrong={wrong !== null} />
       <div className="seed-words">
         {['apple', 'river', 'candle', 'moon', 'tiger', 'piano', 'cloud', 'maple', 'orbit', 'sunny', 'lemon', 'pixel'].map((w, k) => (
           <span key={k}>

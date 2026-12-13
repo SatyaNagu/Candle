@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { BacktestScene, JarScene, PizzaScene, ShopsScene, VaultScene } from './scenes2'
 import { DividendScene, HalvingScene, SnowballScene } from './scenes'
 import { type BoardProps, useGoal, Slider, scaler, linePath, Frame, money, pctS } from './kit'
 import { makePath } from '../engine/rng'
@@ -67,6 +68,7 @@ export function Dca(props: BoardProps) {
         </button>
       }
     >
+      <JarScene races={races} />
       <svg viewBox="0 0 560 180" className="plot">
         <path d={linePath(path, s.x, s.y)} className="stroke-quiet" />
         {path.map((p, i) => (
@@ -125,6 +127,7 @@ export function Backtest(props: BoardProps) {
         </button>
       }
     >
+      <BacktestScene runs={runs} />
       <svg viewBox="0 0 560 200" className="plot">
         <path d={linePath(res.path, s.x, s.y)} className="stroke-quiet thin" />
         <path d={linePath(res.fast, s.x, s.y)} className="stroke-ma" />
@@ -182,6 +185,7 @@ export function PeBoard(props: BoardProps) {
   }
   return (
     <Frame title="🍋 Two lemonade shops for sale">
+      <ShopsScene peA={peA} peB={peB} pick={pick} better={better} />
       <div className="shops">
         {card('a', a, setA, '🍋 Sunny Stand')}
         {card('b', b, setB, '🍋 Fancy Stand')}
@@ -297,6 +301,7 @@ export function Mcap(props: BoardProps) {
   const fmt = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(1)} trillion` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)} billion` : `$${(v / 1e6).toFixed(0)} million`)
   return (
     <Frame title="🍕 The price of the whole pizza">
+      <PizzaScene price={p} cap={cap} />
       <Slider label="MoonPup price" value={exp} min={-2.4} max={0} step={0.1} onChange={setExp} show={'$' + (p < 0.01 ? p.toFixed(4) : p.toFixed(2))} guide hot={props.hint >= 2} />
       <div className="mcap-bars">
         {bars.map((b) => (
@@ -332,6 +337,7 @@ export function Peg(props: BoardProps) {
         </button>
       }
     >
+      <VaultScene reserve={reserve} broke={run !== null && run < 0.99} />
       <div className="split">
         <div className="vault">
           <div className="vault-fill" style={{ height: `${Math.min(100, reserve / 1.2)}%` }} />
