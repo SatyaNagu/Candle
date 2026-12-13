@@ -18,6 +18,8 @@ export interface AssetDef {
   fund?: boolean
   emoji: string
   kid: string
+  /** A few words for the headline. */
+  short: string
   /** Price the practice market starts at. */
   target: number
   /** Typical move in one day, as a fraction. */
@@ -41,6 +43,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'PIE',
     name: 'Whole Pie Fund',
+    short: 'A slice of every big company',
     kind: 'stock',
     fund: true,
     emoji: '🥧',
@@ -61,6 +64,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'SNAX',
     name: 'Snack Shack',
+    short: 'Snacks sell in good times and bad',
     kind: 'stock',
     emoji: '🍪',
     kid: 'Sells chips and cookies in every town. People snack in good times and bad times.',
@@ -87,6 +91,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'ROBO',
     name: 'RoboPals',
+    short: 'Robot toys · a bouncy price',
     kind: 'stock',
     emoji: '🤖',
     kid: 'Makes robot toys and helper bots. Exciting company, bouncy price.',
@@ -112,6 +117,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'ZAPP',
     name: 'Zapp Motors',
+    short: 'Electric cars · big swings',
     kind: 'stock',
     emoji: '⚡',
     kid: 'Builds electric cars. Big dreams, big swings — the price can jump around a lot.',
@@ -137,6 +143,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'BTC',
     name: 'Bitcoin',
+    short: 'Digital gold · 21 million coins max',
     kind: 'crypto',
     emoji: '₿',
     kid: 'The first crypto. People call it digital gold — only 21 million will ever exist.',
@@ -160,6 +167,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'ETH',
     name: 'Ethereum',
+    short: 'The world computer’s coin',
     kind: 'crypto',
     emoji: '◆',
     kid: 'A world computer that runs apps and other tokens. Its coin is called ether.',
@@ -183,6 +191,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'SOL',
     name: 'Solana',
+    short: 'A fast network · a bumpy ride',
     kind: 'crypto',
     emoji: '◎',
     kid: 'A super fast crypto network. A faster ride on a bumpier road.',
@@ -206,6 +215,7 @@ export const ASSETS: AssetDef[] = [
   {
     id: 'MOON',
     name: 'MoonPup',
+    short: 'A meme coin · wild swings',
     kind: 'crypto',
     emoji: '🐶',
     kid: 'A meme coin with a puppy logo. No product, only hype. It can fly — or crash hard.',

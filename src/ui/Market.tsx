@@ -7,6 +7,7 @@ import { ChartCanvas, type ChartLine, type ChartHandle } from './chart/ChartCanv
 import { DragNumber } from './DragNumber'
 import { Wick } from './Wick'
 import { lessonById } from '../lessons'
+import { AssetIcon, IconMinus, IconPause, IconPlus } from './icons'
 
 function Spark({ id }: { id: string }) {
   const c = store.market.candles(id).slice(-24)
@@ -18,44 +19,40 @@ function Spark({ id }: { id: string }) {
   const up = v[v.length - 1] >= v[0]
   return (
     <svg width="44" height="16" className="spark" aria-hidden>
-      <polyline points={pts} fill="none" stroke={up ? 'var(--mint)' : 'var(--rose)'} strokeWidth="1.5" strokeLinejoin="round" />
+      <polyline points={pts} fill="none" stroke="var(--mint)" opacity={up ? 1 : 0.75} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   )
 }
 
 function AssetRail() {
-  const groups = [
-    { label: 'Stocks', list: ASSETS.filter((a) => a.kind === 'stock') },
-    { label: 'Crypto', list: ASSETS.filter((a) => a.kind === 'crypto') },
-  ]
   return (
     <div className="rail" data-guide="assets">
-      {groups.map((g) => (
-        <div key={g.label} className="rail-group">
-          <span className="rail-label">{g.label}</span>
-          {g.list.map((a) => {
-            const ch = store.market.dayChange(a.id)
-            const own = !!store.broker.holdings[a.id]
-            return (
-              <button
-                key={a.id}
-                data-guide={`asset-${a.id}`}
-                className={`asset-chip ${store.ui.asset === a.id ? 'on' : ''}`}
-                onClick={() => store.selectAsset(a.id)}
-                title={a.name}
-              >
-                <span className="a-emoji">{a.emoji}</span>
-                <span className="a-id">
-                  {a.id}
-                  {own && <i className="own-dot" title="You own some" />}
-                </span>
-                <Spark id={a.id} />
-                <span className={`num a-ch ${ch >= 0 ? 'up' : 'down'}`}>{pct(ch, 1)}</span>
-              </button>
-            )
-          })}
-        </div>
-      ))}
+      {ASSETS.map((a, i) => {
+        const ch = store.market.dayChange(a.id)
+        const own = !!store.broker.holdings[a.id]
+        const gap = i > 0 && ASSETS[i - 1].kind !== a.kind
+        return (
+          <button
+            key={a.id}
+            data-guide={`asset-${a.id}`}
+            className={`asset-chip ${store.ui.asset === a.id ? 'on' : ''} ${gap ? 'gap' : ''}`}
+            onClick={() => store.selectAsset(a.id)}
+            title={`${a.name} · ${a.kind === 'crypto' ? 'crypto' : 'stock'}`}
+          >
+            <span className="a-icon">
+              <AssetIcon id={a.id} size={40} />
+            </span>
+            <span className="a-info">
+              <span className="a-id">
+                {a.id}
+                {own && <i className="own-dot" title="You own some" />}
+              </span>
+              <Spark id={a.id} />
+              <span className={`num a-ch ${ch >= 0 ? 'up' : 'down'}`}>{pct(ch, 1)}</span>
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -68,7 +65,7 @@ function Clock() {
   const waiting = store.broker.orders.some((o) => o.type === 'open-buy' || o.type === 'open-sell')
   const sp = store.ui.speed
   return (
-    <div className="clock glass-soft" data-guide="clock">
+    <div className="clock card" data-guide="clock">
       <div className="clock-time">
         <b className="num">{clock(t)}</b>
         <span className="quiet">{dayLong(dayOf(t))}</span>
@@ -77,10 +74,7 @@ function Clock() {
         {SPEEDS.map((s, i) => (
           <button key={i} className={`speed ${sp === i ? 'on' : ''}`} onClick={() => store.setSpeed(i)} title={s.label} aria-label={s.label}>
             {i === 0 ? (
-              <svg width="12" height="12" viewBox="0 0 12 12">
-                <rect x="2" y="1.5" width="2.6" height="9" rx="1" fill="currentColor" />
-                <rect x="7.4" y="1.5" width="2.6" height="9" rx="1" fill="currentColor" />
-              </svg>
+              <IconPause />
             ) : (
               s.short
             )}
@@ -126,8 +120,9 @@ function Ticket() {
   const maxCash = Math.max(1, Math.floor(b.cash))
   const limitPrice = store.ui.limitPrice ?? q.price * 0.97
   return (
-    <div className="ticket glass">
+    <div className="ticket card">
       <div className="ticket-top">
+        {!plan && <span className="ticket-label">{mode === 'limit' ? 'Buy at a price' : 'Order amount'}</span>}
         {(limitOn || planOn) && (
           <div className="seg" data-guide="t-limit">
             <button className={mode === 'now' ? 'on' : ''} onClick={() => store.set({ orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })}>
@@ -163,18 +158,26 @@ function Ticket() {
           </div>
         ) : (
         <div className="amount-row">
-          <DragNumber
-            className="amount"
-            guide="t-amount"
-            label="Amount in dollars"
-            value={Math.min(amount, Math.max(1, maxCash))}
-            min={1}
-            max={Math.max(1, maxCash)}
-            step={1}
-            px={5}
-            format={(v) => '$' + v}
-            onChange={(v) => store.set({ amount: v })}
-          />
+          <div className="stepper">
+            <button aria-label="Less" onClick={() => store.set({ amount: Math.max(1, Math.min(amount, maxCash) - (amount > 25 ? 5 : 1)) })} disabled={amount <= 1}>
+              <IconMinus />
+            </button>
+            <DragNumber
+              className="amount"
+              guide="t-amount"
+              label="Amount in dollars"
+              value={Math.min(amount, Math.max(1, maxCash))}
+              min={1}
+              max={Math.max(1, maxCash)}
+              step={1}
+              px={5}
+              format={(v) => '$' + v}
+              onChange={(v) => store.set({ amount: v })}
+            />
+            <button aria-label="More" onClick={() => store.set({ amount: Math.min(maxCash, amount + (amount >= 25 ? 5 : 1)) })} disabled={amount >= maxCash}>
+              <IconPlus />
+            </button>
+          </div>
           <div className="quick">
             {[5, 10, 25].map((v) => (
               <button key={v} onClick={() => store.set({ amount: Math.min(v, maxCash) })}>
@@ -362,12 +365,19 @@ export function LiveMarket() {
   return (
     <div className="market">
       <AssetRail />
+      <div className="chart-card card">
       <div className="headline">
         <div className="hl-name">
-          <span className="hl-emoji">{a.emoji}</span>
+          <span className="hl-icon">
+            <AssetIcon id={a.id} size={66} />
+          </span>
           <div>
-            <h2>{a.name}</h2>
-            <p className="quiet">{a.kid}</p>
+            <h2>
+              {a.name} <span className="sym">{a.id}</span>
+            </h2>
+            <p className="quiet" title={a.kid}>
+              {a.short}
+            </p>
           </div>
         </div>
         <div className="hl-price">
@@ -375,7 +385,9 @@ export function LiveMarket() {
           <span className={`num chip ${day >= 0 ? 'up' : 'down'}`}>
             {pct(day)} {a.kind === 'stock' && !q.open ? 'last session' : 'today'}
           </span>
-          <span className="tag">{a.kind === 'crypto' ? 'real coin · practice price' : a.fund ? 'practice fund' : 'practice company'}</span>
+          <span className="tag" title={a.kind === 'crypto' ? 'A real coin, with a pretend practice price' : a.fund ? 'A pretend fund for practice' : 'A pretend company for practice'}>
+            Practice price
+          </span>
         </div>
       </div>
       <div className="chart-box">
@@ -415,6 +427,7 @@ export function LiveMarket() {
           onDrag={onDrag}
           onZoom={(d) => store.set({ zoom: Math.max(20, Math.min(200, store.ui.zoom + d * 8)) })}
         />
+      </div>
       </div>
       <Clock />
       <Ticket />

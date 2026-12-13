@@ -19,12 +19,12 @@ npm run dev      # opens Candle in your browser at http://localhost:5181
 
 - **Learn** (where Candle opens) is calm and beginner-friendly: your journey through the 8 chapters with one clear next step, big friendly pictures for each idea, Wick's interactive lesson boards, simple single-purpose charts, and the chapter tests.
 - **Trade** is the practice room: a live market (4 made-up companies + Bitcoin, Ethereum, Solana and a meme coin, all with pretend prices) where you trade your $100. Time runs from paused to a week per second. Stocks keep real market hours, crypto never sleeps, and news, earnings, dividends and price gaps happen on their own. When a lesson has a mission, the Trade tab shows a green dot and you go in when you're ready.
-- **Wick** — teaches each lesson step by step in simple words (with a “grown-up words” toggle), reads aloud with the best voice your browser has (pick one from the voice menu; Microsoft Edge offers lifelike neural voices like Ava and Andrew, other browsers may only have basic ones), with lively pacing and a lip-synced face, answers questions offline (“what is a spread?”, “how am I doing?”) and comments on your trades as you make them.
-- **Your chart** — the path along the bottom. Every lesson is a candle that fills as you master it; each chapter sits a step higher, so a finished course looks like an uptrend. The logo’s “l” is a candle that fills with your total mastery %.
+- **Wick** — your tutor in the panel on the right. He teaches each lesson step by step in simple words (with a “grown-up words” toggle) and chats like a messenger: his bubbles on the left, yours in lavender on the right, with pictures inside his answers (a 3D pie for “what is a stock?”, the coin itself for Bitcoin, a sketch for most ideas). Two suggestion chips sit above the box where you type — on the Learn screen a word from your next lesson and **Quiz me** (a question from a lesson you’ve finished, answered with buttons), in the Trade room **Explain the chart** and **What are fees?**. He reads aloud with the best voice your browser has (the lavender button; the arrow beside it picks the voice), answers questions offline and comments on your trades as you make them.
+- **Your candles** — the strip along the bottom. Every lesson is a candle that fills as you master it and lights with a little flame when it’s done; a lock shows chapters that aren’t open yet. Tap any candle to open that lesson.
 
 **8 chapters · 56 lessons, unlocked in order**
 
-Basics · Charts · Orders · Risk · Strategies · Stocks · Crypto · Tips & mind
+Basics · Charts · Orders · Risk · Strategies · Stocks · Crypto · Mindset
 
 Chapter 1 is open; every next chapter unlocks when the one before it reaches **75% mastery**, and inside a chapter the lessons open one by one (finished lessons always stay open for retakes). Each chapter test opens only when every lesson in its chapter is done. If you finish a chapter below 75%, the Journey shows a meter and points you to your weakest lesson to retake. A “← Journey” bar sits at the top of every lesson, so you can step out at any time and Continue later from the same step. Answer options are shuffled every time a question appears.
 
@@ -44,7 +44,7 @@ Every question, task and even your live trades are linked to an idea. Miss one a
 
 **Know vs Do**
 
-Knowing isn’t enough — Candle also measures how you actually trade. The header reads *Know 81% · Do 64%*: Know is lessons mastered, Do comes from your last practice buys — did you use a safety stop, risk about 2% or less, plan a target or write why, stay calm (no rushing or revenge trades), and keep any one thing under 40% of your money? The candle in the logo fills with what you know; its **flame** grows or shrinks with what you do. The journal explains each habit in a plain sentence with a dot per trade.
+Knowing isn’t enough — Candle also measures how you actually trade. Tap your avatar (top right) to see *Know* and *Do* side by side, set the name Wick calls you, and read your trading journal: Know is lessons mastered, Do comes from your last practice buys — did you use a safety stop, risk about 2% or less, plan a target or write why, stay calm (no rushing or revenge trades), and keep any one thing under 40% of your money? The candle in the logo fills with what you know; its **flame** grows or shrinks with what you do. The journal explains each habit in a plain sentence with a dot per trade.
 
 **Plan it ✦ (unlocks after the 2% rule lesson)**
 
@@ -74,10 +74,10 @@ src/
   tests/     chapter-test engine and the 8 test scenarios
   brain/     Wick's word book, ideas with second explanations, offline Q&A, trade coaching
   boards/    the interactive lesson boards
-  ui/        header, stage, chart renderer, teacher panel, path, hint overlay, Wick
+  ui/        header, stage, chart renderer, Wick’s panel, candles strip, hint overlay, Wick, icons
   fx/        sounds made in code, read-aloud voice
 ```
 
-The look: a candle-lit room — warm embers drift up behind everything (more as you learn), your pointer carries a soft light across the glass, every finished lesson burns as a little flame on your chart, Wick stands on a candle that grows taller with what you know, and celebrations burst into embers.
+The look: a navy night with one acid-lime colour for whatever is picked or next, lavender for you, mint for prices going up and rose for down. Headings are bold Figtree; prices and the market clock use Fraunces. Big icons are 3D: the chapter and company icons are Microsoft’s [Fluent 3D emoji](https://github.com/microsoft/fluentui-emoji) (MIT licence, kept in `public/icons/3d` with their licence file), and the coins, pie chart and candlesticks are drawn in code in the same style. Colours all live in `src/theme.ts` (`?theme=aurora` and the other palettes there still work for previewing).
 
 Built with React 19, TypeScript and Vite. Progress is saved in your browser’s local storage.

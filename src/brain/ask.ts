@@ -2,6 +2,7 @@
 // and what is happening in your own practice pocket. No internet needed.
 import type { Store, Mood } from '../engine/store'
 import { GLOSSARY, type Word } from './glossary'
+import { CONCEPTS } from './concepts'
 import { ASSETS, ASSET } from '../engine/assets'
 import { LESSONS, lessonById } from '../lessons'
 import { usd, pct, price } from '../engine/format'
@@ -10,6 +11,61 @@ export interface Reply {
   text: string
   links?: { label: string; lesson?: string; ask?: string }[]
   mood?: Mood
+  /** A picture that goes with the answer: 'stock', 'bitcoin' or 'sketch:<id>'. */
+  pic?: { id: string; caption: string }
+}
+
+const PICS: Record<string, { id: string; caption: string }> = {
+  Stock: { id: 'stock', caption: 'A share of a company' },
+  Bitcoin: { id: 'bitcoin', caption: 'Only 21 million will ever exist' },
+  Crypto: { id: 'bitcoin', caption: 'Digital money, no bank in charge' },
+}
+
+/** The picture for a word: a special one, or the sketch of the idea it belongs to. */
+function picFor(word: Word): Reply['pic'] {
+  if (PICS[word.t]) return PICS[word.t]
+  const c = CONCEPTS.find((k) => k.lesson === word.l && k.sketch)
+  return c ? { id: `sketch:${c.sketch}`, caption: word.t } : undefined
+}
+
+/** One quiz question from a lesson you've done, with its answers as buttons. */
+function quizMe(s: Store): Reply {
+  const done = LESSONS.filter((l) => s.lessons[l.id]?.done)
+  const pool = (done.length ? done : LESSONS.slice(0, 2)).flatMap((l) =>
+    l.steps.map((st, i) => ({ l, st, i })).filter((x) => x.st.kind === 'quiz'),
+  )
+  const pick = pool[Math.floor(Math.random() * pool.length)]
+  if (!pick || pick.st.kind !== 'quiz') return { text: 'Finish your first lesson and I’ll have questions for you!', mood: 'happy' }
+  const order = pick.st.options.map((_, k) => k).sort(() => Math.random() - 0.5)
+  return {
+    text: `Quick question from “${pick.l.title}”: ${pick.st.q}`,
+    links: order.map((k) => ({ label: (pick.st as { options: string[] }).options[k], ask: `__quiz:${pick.l.id}:${pick.i}:${k}` })),
+    mood: 'excited',
+  }
+}
+
+/** What the chart on screen shows, in plain words. */
+function explainChart(s: Store): Reply {
+  const id = s.ui.asset
+  const a = ASSET[id]
+  const c = s.market.candles(id).slice(-Math.max(20, Math.round(s.ui.zoom)))
+  if (c.length < 2) return { text: `This is ${a.name}. Give the market a moment to draw some history.`, mood: 'thinking' }
+  const first = c[0].o
+  const last = c[c.length - 1].c
+  const hi = Math.max(...c.map((x) => x.h))
+  const lo = Math.min(...c.map((x) => x.l))
+  const ch = last / first - 1
+  const dir = ch > 0.03 ? 'climbed' : ch < -0.03 ? 'slid down' : 'mostly wandered sideways'
+  return {
+    text:
+      `This is **${a.name}** over the last ${c.length} days. It ${dir}: from ${price(first)} to ${price(last)} (${pct(ch)}). ` +
+      `The highest it got was ${price(hi)} and the lowest ${price(lo)}. The line is the price; the glowing dot at the end is the price right now, and the label on the right shows it. Green means up today, red means down.`,
+    links: [
+      { label: 'What is a trend?', ask: 'What is a trend?' },
+      { label: 'What are fees?', ask: 'What are fees?' },
+    ],
+    mood: 'happy',
+  }
 }
 
 const STOP = new Set(
@@ -80,6 +136,8 @@ export function answer(s: Store, raw: string): Reply {
       ],
       mood: 'excited',
     }
+  if (/^(quiz me|test me|ask me (a|something)|quiz)\b/.test(q)) return quizMe(s)
+  if (/(explain|walk me through|what am i looking at|tour).*(chart|this)|^explain the chart|quick tour/.test(q)) return explainChart(s)
   if (/\b(thanks|thank you|thx|ty)\b/.test(q)) return { text: 'Anytime! Keep that flame going. 🔥', mood: 'happy' }
   if (/\b(joke|funny|laugh)\b/.test(q)) return { text: JOKES[Math.floor(Math.random() * JOKES.length)], mood: 'excited' }
   if (/\b(who are you|your name|what are you|are you (an |a )?(ai|robot|bot))\b/.test(q))
@@ -188,17 +246,18 @@ export function answer(s: Store, raw: string): Reply {
       const held = b.holdings[a.id]
       return {
         text:
-          `${a.emoji} ${a.name} (${a.id}) — ${a.kid} In the practice market it's at ${price(quote.price)}, ${pct(m.dayChange(a.id))} today.` +
+          `${a.name} (${a.id}): ${a.kid} In the practice market it's at ${price(quote.price)}, ${pct(m.dayChange(a.id))} today.` +
           (held ? ` You own ${usd(b.value(m, a.id))} of it.` : '') +
           (a.kind === 'crypto' ? ' (Real coin name, pretend price.)' : ' (A made-up company for practice.)'),
-        links: [{ label: `Show ${a.id} chart`, ask: `__asset:${a.id}` }],
+        links: s.ui.mode === 'trade' && s.ui.asset === a.id ? undefined : [{ label: `Show ${a.id} chart`, ask: `__asset:${a.id}` }],
         mood: 'happy',
+        pic: { id: `asset:${a.id}`, caption: a.short },
       }
     }
   }
 
   const word = findWord(q)
-  if (word) return { text: `${word.t}: ${word.d}`, links: lessonLink(word.l), mood: 'happy' }
+  if (word) return { text: word.d, links: lessonLink(word.l), mood: 'happy', pic: picFor(word) }
 
   // Last try: find the lesson that talks most about these words.
   const ws = words(q)

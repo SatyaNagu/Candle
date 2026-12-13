@@ -66,15 +66,16 @@ export const PALETTES = {
     gold: '#ffd96b', ink: '#2b1d07',
   },
   acid: {
-    name: 'Acid', mood: 'graphite night, acid lime',
-    bg: '#12111a', 'bg-deep': '#0c0b12', raise: '#1b1a25', 'raise-2': '#252430', line: '#343341', 'line-hi': '#454454',
-    text: '#f4f4f7', quiet: '#a4a3b4', faint: '#6b6a7a',
-    flame: '#d4ff3f', 'flame-hi': '#efffa6', 'flame-lo': '#9fe02a', 'flame-pale': '#fbffe0', 'on-flame': '#1a2300',
-    lilac: '#b9a6ff', 'lilac-hi': '#ddd3ff', violet: '#c59bff', sky: '#6cc4ff',
-    mint: '#4ef0b8', 'mint-hi': '#a7f8dc', 'mint-deep': '#27cf96', 'on-mint': '#03201a',
-    rose: '#ff4f6d', 'rose-hi': '#ff94a5', 'rose-deep': '#e02f4f', 'on-rose': '#2a0010',
-    gold: '#ffd84d', ink: '#1c2400',
+    name: 'Acid', mood: 'navy night, acid lime',
+    bg: '#0b0d1e', 'bg-deep': '#080a17', raise: '#12152c', 'raise-2': '#191d3a', line: '#252a4b', 'line-hi': '#343a63',
+    text: '#f3f4ff', quiet: '#a0a5c8', faint: '#62678f',
+    flame: '#d2f84a', 'flame-hi': '#eeffa6', 'flame-lo': '#a3dc2a', 'flame-pale': '#fbffe4', 'on-flame': '#142000',
+    lilac: '#a98bff', 'lilac-hi': '#d6cbff', violet: '#b48cff', sky: '#6cc4ff',
+    mint: '#3ee6a5', 'mint-hi': '#9ff6d2', 'mint-deep': '#22c88a', 'on-mint': '#032016',
+    rose: '#ff5577', 'rose-hi': '#ff96aa', 'rose-deep': '#e0375a', 'on-rose': '#2a0010',
+    gold: '#ffd24d', ink: '#172000',
   },
+
 } satisfies Record<string, Palette>
 
 export type PaletteId = keyof typeof PALETTES

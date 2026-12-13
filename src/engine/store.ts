@@ -48,6 +48,7 @@ export interface ChatMsg {
   from: 'me' | 'wick'
   text: string
   links?: Reply['links']
+  pic?: Reply['pic']
 }
 
 export interface CoachNote {
@@ -133,6 +134,8 @@ class Store {
     planRisk: 2,
     voiceName: null as string | null,
     zoom: 64,
+    /** What Wick calls you (shown on your avatar). */
+    name: '',
   }
   ver = { ui: 0, market: 0 }
   private subs = { ui: new Set<() => void>(), market: new Set<() => void>() }
@@ -1142,9 +1145,25 @@ class Store {
       this.selectAsset(q.slice(8))
       return this.set({ mode: 'trade' })
     }
-    this.chat.push({ from: 'me', text: q })
-    const reply = brainAnswer(this, q)
-    this.chat.push({ from: 'wick', text: reply.text, links: reply.links })
+    let reply
+    if (q.startsWith('__quiz:')) {
+      // An answer to a "Quiz me" question.
+      const [, lid, si, oi] = q.split(':')
+      const st = lessonById(lid).steps[+si]
+      if (st?.kind !== 'quiz') return
+      const right = +oi === st.answer
+      this.chat.push({ from: 'me', text: st.options[+oi] })
+      reply = {
+        text: right ? `Yes! ${st.why}` : `Not quite — it’s **${st.options[st.answer]}**. ${st.why}`,
+        links: [{ label: 'Another one', ask: 'Quiz me' }],
+        mood: (right ? 'excited' : 'thinking') as Mood,
+      }
+      sfx(right ? 'correct' : 'wrong')
+    } else {
+      this.chat.push({ from: 'me', text: q })
+      reply = brainAnswer(this, q)
+    }
+    this.chat.push({ from: 'wick', text: reply.text, links: reply.links, pic: reply.pic })
     if (this.chat.length > 40) this.chat.splice(0, this.chat.length - 40)
     this.ui.panel = 'chat'
     this.setMood(reply.mood ?? 'happy')

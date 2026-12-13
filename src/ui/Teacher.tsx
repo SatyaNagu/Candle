@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { store, useStore, REVIEW_ID } from '../engine/store'
-import { lessonById, sectionOf, lessonNumber, LESSONS, SECTIONS } from '../lessons'
+import { store, useStore, REVIEW_ID, type ChatMsg } from '../engine/store'
+import { lessonById, sectionOf, lessonNumber, LESSONS } from '../lessons'
 import { CONCEPT } from '../brain/concepts'
 import { Wick } from './Wick'
 import { Sketch } from './Sketch'
@@ -9,6 +9,8 @@ import { usd, price as fmtPrice, dateOf } from '../engine/format'
 import { ASSET } from '../engine/assets'
 import { dayOf } from '../engine/market'
 import { clock } from '../engine/format'
+import { GLOSSARY } from '../brain/glossary'
+import { AssetIcon, BitcoinCoin, IconArrowLeft, IconArrowUp, IconBulb, IconChart, IconHelp, IconLayers, IconWave, Pie3D } from './icons'
 
 /** Lesson text: **bold** and live prices like {price:BTC}. `limit` shows only the first characters (for typing). */
 export function Rich({ text, limit }: { text: string; limit?: number }) {
@@ -81,7 +83,7 @@ function HintBox({ level, text, formula, sketch, onMore, canMore }: { level: num
     <div className="hint-area">
       {level === 0 ? (
         <button className="hint-btn" onClick={onMore}>
-          💡 Need a hint?
+          <IconBulb /> Need a hint?
         </button>
       ) : (
         <div className="hint-box">
@@ -99,7 +101,7 @@ function HintBox({ level, text, formula, sketch, onMore, canMore }: { level: num
           )}
           {level === 1 && canMore && (
             <button className="hint-btn more" onClick={onMore}>
-              💡 Show me on screen
+              <IconBulb /> Show me on screen
             </button>
           )}
         </div>
@@ -142,7 +144,9 @@ function LessonPanel() {
             🔁 Quick detour — <b>{detour.name}</b>, explained a new way
           </div>
         )}
-        <Typed text={step.text} />
+        <Bubble className="lesson-msg">
+          <Typed text={step.text} />
+        </Bubble>
         {detour?.sketch && <Sketch id={detour.sketch} draw />}
         {step.pro && (
           <div className={`pro ${pro ? 'open' : ''}`}>
@@ -158,9 +162,11 @@ function LessonPanel() {
     body = (
       <>
         {detour && <div className="detour-tag">🔁 Let’s check {detour.name} again, a new way</div>}
-        <p className="say q">
-          <Rich text={step.q} />
-        </p>
+        <Bubble className="lesson-msg">
+          <p className="say q">
+            <Rich text={step.q} />
+          </p>
+        </Bubble>
         <div className="options">
           {(st.order.length ? st.order : step.options.map((_, k) => k)).map((i, pos) => {
             const o = step.options[i]
@@ -193,7 +199,9 @@ function LessonPanel() {
   } else if (step.kind === 'try' || step.kind === 'do') {
     body = (
       <>
-        <Typed text={step.text} />
+        <Bubble className="lesson-msg">
+          <Typed text={step.text} />
+        </Bubble>
         <div className={`goal ${st.complete ? 'met' : ''}`}>
           <span className="goal-box">{st.complete ? '✓' : ''}</span>
           <span>{step.goal}</span>
@@ -506,126 +514,195 @@ function TestPanel() {
   )
 }
 
-function HomePanel() {
+/** One of Wick's chat bubbles, with his little face beside it. */
+function Bubble({ children, pic, links, className = '' }: { children: ReactNode; pic?: ChatMsg['pic']; links?: ChatMsg['links']; className?: string }) {
+  return (
+    <div className={`msg wick ${className}`}>
+      <span className="msg-av">
+        <Wick mood="happy" size={34} />
+      </span>
+      <div className="msg-body">
+        {children}
+        {pic && <Pic pic={pic} />}
+        {links && <Links links={links} />}
+      </div>
+    </div>
+  )
+}
+
+/** Little glowing candles either side of a coin. */
+function PicCandles() {
+  const c = (x: number, y: number, h: number, up: boolean) => (
+    <g key={x}>
+      <rect x={x + 4.2} y={y - 8} width="1.6" height={h + 16} rx="0.8" fill={up ? '#8ff7cf' : '#c4b0ff'} />
+      <rect x={x} y={y} width="10" height={h} rx="3" fill={up ? 'var(--mint)' : 'var(--lilac)'} />
+    </g>
+  )
+  return (
+    <svg className="pic-candles" viewBox="0 0 300 120" aria-hidden>
+      {c(40, 60, 26, true)}
+      {c(62, 44, 22, false)}
+      {c(232, 40, 30, true)}
+      {c(256, 26, 24, false)}
+    </svg>
+  )
+}
+
+/** A picture inside Wick's answer. */
+function Pic({ pic }: { pic: NonNullable<ChatMsg['pic']> }) {
+  let art: ReactNode
+  if (pic.id === 'stock') art = <Pie3D size={150} />
+  else if (pic.id === 'bitcoin' || pic.id.startsWith('asset:'))
+    art = (
+      <span className="pic-coin">
+        {pic.id === 'bitcoin' ? <BitcoinCoin size={112} /> : <AssetIcon id={pic.id.slice(6)} size={112} />}
+        <PicCandles />
+      </span>
+    )
+  else art = <Sketch id={pic.id.replace('sketch:', '')} />
+  return (
+    <figure className={`msg-pic pic-${pic.id.startsWith('sketch:') ? 'sketch' : pic.id.startsWith('asset:') ? 'bitcoin' : pic.id}`}>
+      <div className="pic-stage">{art}</div>
+      <figcaption>{pic.caption}</figcaption>
+    </figure>
+  )
+}
+
+function Links({ links }: { links: NonNullable<ChatMsg['links']> }) {
+  return (
+    <div className="msg-links">
+      {links.map((l, k) => (
+        <button key={k} className="chip-btn" onClick={() => (l.lesson ? store.openLesson(l.lesson) : l.ask ? store.ask(l.ask) : null)}>
+          {l.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** What Wick says first, depending on where you are. */
+function greeting(): string {
+  if (store.ui.mode === 'trade') return `You’re exploring **${ASSET[store.ui.asset].name}**. Want a quick tour?`
+  const plan = store.plan()
+  const next = plan.lesson
+  const name = store.ui.name.trim()
+  const hi = name ? `Hi ${name}! ` : ''
+  if (!Object.values(store.lessons).some((l) => l.scores.length)) return `${hi}I’m Wick 👋 I’ll teach you trading with $100 of pretend money. Ready for your first lesson?`
+  if (!next) return `${hi}Every candle is lit! 🎓 Ask me anything, or keep practising in the Trade room.`
+  if (plan.kind === 'improve') return `${hi}${sectionOf(next.id).title} needs 75% to open the next chapter. Want to retake “${next.title}”?`
+  return `${hi}Ready to explore “${next.title}”?`
+}
+
+/** Wick's thread: his greeting, news about your progress, and your questions. */
+function Thread() {
+  const end = useRef<HTMLDivElement>(null)
   const c = store.celebrate
-  const next = store.nextUp()
   const weak = store.weakList()
   const justDone = c ? lessonById(c.lesson) : null
+  const next = store.nextUp()
+  // Newer browsers return a promise from scrollIntoView, so keep it out of the effect's return value.
+  useEffect(() => {
+    // Once now, and again after pictures have taken their space.
+    const go = () => {
+      end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    }
+    const raf = requestAnimationFrame(go)
+    const t = window.setTimeout(go, 400)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.clearTimeout(t)
+    }
+  }, [store.chat.length, !!c])
   return (
-    <div className="home">
+    <div className="thread">
+      {store.run && (
+        <button className="back-pill" onClick={() => store.set({ panel: 'lesson' })}>
+          <IconArrowLeft size={15} /> Back to the lesson
+        </button>
+      )}
+      <Bubble>
+        <p>
+          <Rich text={greeting()} />
+        </p>
+      </Bubble>
       {c && justDone && (
-        <div className="celebrate">
+        <Bubble className="celebrate">
           <div className="burst" aria-hidden>
             {Array.from({ length: 14 }, (_, i) => (
               <i key={i} style={{ ['--a' as string]: `${(i / 14) * 360}deg`, ['--d' as string]: `${i * 30}ms` }} />
             ))}
           </div>
           <span className="eyebrow">Candle lit!</span>
-          <h3>{justDone.title}</h3>
           <p>
-            Lesson mastery <b className="num">{Math.round(c.mastery * 100)}%</b>
+            <b>{justDone.title}</b> · <b className="num">{Math.round(c.mastery * 100)}%</b> mastered
             {c.secBefore >= 0 && (
               <>
-                {' '}
-                · {sectionOf(c.lesson).title} <b className="num">{Math.round(c.secBefore * 100)}%</b> → <b className="num up">{Math.round(c.secAfter * 100)}%</b>
+                . {sectionOf(c.lesson).title} <b className="num">{Math.round(c.secBefore * 100)}%</b> → <b className="num up">{Math.round(c.secAfter * 100)}%</b>
               </>
             )}
           </p>
-          {c.mastery < 0.99 && (
-            <button className="link" onClick={() => store.openLesson(c.lesson)}>
-              Retake it to reach 100%
-            </button>
-          )}
-        </div>
-      )}
-      {store.ui.mode === 'learn' ? null : next ? (
-        <div className="next-card">
-          <span className="eyebrow">{store.plan().kind === 'improve' ? `🔒 Next chapter needs 75% · retake` : `Next up · ${sectionOf(next.id).title}`}</span>
-          <h3>{next.title}</h3>
-          <p className="quiet">{store.plan().kind === 'improve' ? `Raise ${sectionOf(next.id).title} to 75% to open the next chapter.` : `You’ll learn ${next.sum}.`}</p>
-          <button className="btn next" onClick={() => store.openLesson(next.id)} style={{ ['--p' as string]: store.lessonMastery(next.id) }}>
-            <span>{store.lessons[next.id]?.scores.length ? 'Continue' : next.test ? 'Start the test' : 'Start'} →</span>
-          </button>
-        </div>
-      ) : (
-        <div className="next-card">
-          <span className="eyebrow">Graduate 🎓</span>
-          <h3>Every candle is lit!</h3>
-          <p className="quiet">Retake any lesson to reach 100%, or keep practising with your $100.</p>
-        </div>
+          {c.mastery < 0.99 && <Links links={[{ label: 'Retake it to reach 100%', lesson: c.lesson }]} />}
+        </Bubble>
       )}
       {weak.length > 0 && (
-        <div className="weak-card">
-          <span className="eyebrow">Wick’s notes · ideas to fix</span>
-          <div className="weak-list">
-            {weak.map((w) => (
-              <span key={w.id} className={`weak-chip ${w.stage}`} title={w.stage === 'retold' ? 'Retold — will be checked in the next chapter test' : 'Will be retold in your next chapter'}>
-                {w.stage === 'retold' ? '🔁' : '•'} {w.concept.name}
-              </span>
-            ))}
+        <Bubble>
+          <p>
+            I wrote down {weak.length === 1 ? 'an idea' : 'a few ideas'} to practise: {weak.map((w) => w.concept.name).join(', ')}. I’ll explain {weak.length === 1 ? 'it' : 'them'} a new way in your next chapter, then ask in the chapter test.
+          </p>
+          <Links links={[{ label: 'Practice now', ask: '__review' }]} />
+        </Bubble>
+      )}
+      {store.ui.mode === 'trade' && next && !store.run && (
+        <Bubble>
+          <p>
+            Next lesson: <b>{next.title}</b>
+          </p>
+          <Links links={[{ label: store.lessons[next.id]?.scores.length ? 'Continue' : 'Start it', lesson: next.id }]} />
+        </Bubble>
+      )}
+      {store.chat.slice(-14).map((m, i) =>
+        m.from === 'me' ? (
+          <div key={i} className="msg me">
+            <p>{m.text}</p>
           </div>
-          <p className="quiet small">I’ll explain these a new way in your next chapter, then ask about them in the chapter test.</p>
-          <button className="btn ghost" onClick={() => store.openReview()}>
-            Practice them now
-          </button>
-        </div>
+        ) : (
+          <Bubble key={i} pic={m.pic} links={m.links}>
+            <p>
+              <Rich text={m.text} />
+            </p>
+          </Bubble>
+        ),
       )}
-      {store.ui.mode === 'learn' && !c && !weak.length && (
-        <div className="next-card calm">
-          <span className="eyebrow">Hi! 👋</span>
-          <p>Pick up where you left off, or tap any chapter on the left. Ask me anything below — like “what is a stock?”</p>
-          <button className="link" onClick={() => store.setMode('trade')}>
-            Or practise in the Trade room →
-          </button>
-        </div>
-      )}
-      {store.ui.mode === 'trade' && (
-      <div className="sections-mini">
-        <span className="eyebrow">Mastery by chapter</span>
-        {SECTIONS.map((s) => (
-          <div key={s.id} className="sec-row">
-            <span>{s.title}</span>
-            <div className="bar">
-              <i style={{ width: `${store.sectionMastery(s.id) * 100}%` }} />
-            </div>
-            <b className="num">{Math.round(store.sectionMastery(s.id) * 100)}%</b>
-          </div>
-        ))}
-      </div>
-      )}
-      {store.litCount() > 0 && <HoldButton label="Hold to start the whole course over" onDone={() => store.resetAll()} className="danger-soft quiet-hold" />}
+      <div ref={end} />
     </div>
   )
 }
 
-function ChatPanel() {
-  const end = useRef<HTMLDivElement>(null)
-  // Newer browsers return a promise from scrollIntoView, so keep it out of the effect's return value.
-  useEffect(() => {
-    end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [store.chat.length])
+/** Two suggested questions above the box where you type. */
+function Chips() {
+  let chips: { icon: ReactNode; label: string; ask: string }[]
+  if (store.ui.mode === 'trade')
+    chips = [
+      { icon: <IconChart />, label: 'Explain the chart', ask: 'Explain the chart' },
+      { icon: <IconHelp />, label: 'What are fees?', ask: 'What are fees?' },
+    ]
+  else {
+    const next = store.nextUp()
+    const word = next ? GLOSSARY.find((w) => w.l === next.id) : undefined
+    const q = word ? (word.t.length <= 12 ? `What is ${word.t.length <= 4 ? word.t : word.t.toLowerCase()}?` : `${word.t}?`) : 'What should I learn next?'
+    chips = [
+      { icon: <IconLayers />, label: word ? q : 'What next?', ask: q },
+      { icon: <IconHelp />, label: 'Quiz me', ask: 'Quiz me' },
+    ]
+  }
   return (
-    <div className="chat">
-      <button className="link back" onClick={() => store.set({ panel: store.run ? 'lesson' : 'home' })}>
-        ← Back to {store.run ? 'the lesson' : 'your path'}
-      </button>
-      {store.chat.slice(-12).map((m, i) => (
-        <div key={i} className={`msg ${m.from}`}>
-          <p>
-            <Rich text={m.text} />
-          </p>
-          {m.links && (
-            <div className="msg-links">
-              {m.links.map((l, k) => (
-                <button key={k} className="chip-btn" onClick={() => (l.lesson ? store.openLesson(l.lesson) : l.ask ? store.ask(l.ask) : null)}>
-                  {l.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+    <div className="chips">
+      {chips.map((c) => (
+        <button key={c.label} className="chip-q" onClick={() => store.ask(c.ask)}>
+          {c.icon}
+          <span>{c.label}</span>
+        </button>
       ))}
-      <div ref={end} />
     </div>
   )
 }
@@ -704,9 +781,32 @@ function JournalPanel() {
   const losses = b.trades.filter((t) => (t.pnl ?? 0) < 0).length
   return (
     <div className="journal">
-      <button className="link back" onClick={() => store.set({ panel: store.run ? 'lesson' : 'home' })}>
-        ← Back
+      <button className="back-pill" onClick={() => store.set({ panel: store.run ? 'lesson' : 'home' })}>
+        <IconArrowLeft size={15} /> Back
       </button>
+      <div className="you-head">
+        <span className="avatar big">{store.ui.name.trim() ? store.ui.name.trim()[0].toUpperCase() : '?'}</span>
+        <label>
+          <span>What should Wick call you?</span>
+          <input value={store.ui.name} maxLength={24} onChange={(e) => store.set({ name: e.target.value })} placeholder="Your name" />
+        </label>
+      </div>
+      <div className="you-stats">
+        <div>
+          <b className="num">{Math.round(store.overall() * 100)}%</b>
+          <span>Know · lessons mastered</span>
+        </div>
+        <div>
+          <b className="num">{store.habits().score === null ? '—' : Math.round(store.habits().score! * 100) + '%'}</b>
+          <span>Do · how you trade</span>
+        </div>
+        <div>
+          <b className="num">
+            {store.litCount()}/{LESSONS.length}
+          </b>
+          <span>Candles lit</span>
+        </div>
+      </div>
       <h3>Your trading journal</h3>
       <Habits />
       <p className="quiet">
@@ -716,7 +816,6 @@ function JournalPanel() {
       {!trades.length && <p className="quiet">No trades yet. Buy something on the live market and it shows up here.</p>}
       <ul className="trades">
         {trades.map((t, k) => {
-          const a = ASSET[t.asset]
           const when = `${dateOf(dayOf(t.t)).toUTCString().slice(0, 11)} ${clock(t.t)}`
           const verdict =
             t.side === 'sell'
@@ -736,7 +835,7 @@ function JournalPanel() {
             <li key={t.id} className={`trade ${t.side}`}>
               <div className="trade-top">
                 <span>
-                  {a.emoji} <b>{t.side === 'buy' ? 'Bought' : 'Sold'}</b> {usd(t.side === 'buy' ? t.usd : t.usd)} of {t.asset}
+                  <AssetIcon id={t.asset} size={20} /> <b>{t.side === 'buy' ? 'Bought' : 'Sold'}</b> {usd(t.side === 'buy' ? t.usd : t.usd)} of {t.asset}
                   {t.via !== 'market' && <i className="via">{t.via === 'open' ? 'at the open' : t.via}</i>}
                 </span>
                 {t.pnl !== undefined && <b className={`num ${t.pnl >= 0 ? 'up' : 'down'}`}>{usd(t.pnl, true)}</b>}
@@ -768,6 +867,7 @@ function JournalPanel() {
         })}
       </ul>
       <HoldButton label="Hold to start fresh with $100" onDone={() => store.resetWallet()} className="danger-soft" />
+      {store.litCount() > 0 && <HoldButton label="Hold to start the whole course over" onDone={() => store.resetAll()} className="danger-soft quiet-hold" />}
     </div>
   )
 }
@@ -798,19 +898,17 @@ function VoiceControl() {
   return (
     <div className="voice-ctl" ref={box}>
       <button
-        className={`icon-btn read ${store.ui.voice ? 'on' : ''} ${store.speaking ? 'speaking' : ''}`}
+        className={`read ${store.ui.voice ? 'on' : ''} ${store.speaking ? 'speaking' : ''}`}
         onClick={() => store.toggleVoice()}
         aria-label={store.ui.voice ? 'Stop reading aloud' : 'Read aloud'}
+        title={store.ui.voice ? `Reading aloud with ${cur?.label ?? 'your browser’s voice'}` : 'Read aloud'}
       >
-        <span className="wave" aria-hidden>
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="small">{store.ui.voice ? 'Reading aloud' : 'Read aloud'}</span>
+        <IconWave />
       </button>
-      <button className="icon-btn voice-pick" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Choose Wick's voice">
-        <span className="small">{cur?.label ?? 'Voice'}</span> ▾
+      <button className="voice-pick" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Choose Wick's voice" title="Choose Wick’s voice">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+          <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </button>
       {open && (
         <div className="voice-menu">
@@ -844,20 +942,23 @@ export function Teacher() {
   const [q, setQ] = useState('')
   const panel = store.ui.panel
   const talking = store.mood !== 'idle'
-  const step = store.step
+  const inLesson = panel === 'lesson' && !!store.run
   return (
     <aside className="teacher glass">
       <div className="teacher-head">
-        <Wick mood={store.mood} size={56} talking={store.speaking || (talking && store.mood !== 'worried')} />
-        <div>
-          <b>Wick</b>
-          <span className="quiet small">{panel === 'chat' ? 'answering you' : panel === 'journal' ? 'reading your journal' : step ? 'teaching' : 'your teacher'}</span>
+        <span className="th-wick">
+          <Wick mood={store.mood} size={58} talking={store.speaking || (talking && store.mood !== 'worried')} />
+        </span>
+        <div className="th-name">
+          <b>
+            Wick <i className="online" title="Wick is here" />
+          </b>
+          <span>{panel === 'journal' ? 'Reading your journal' : 'Your trading tutor'}</span>
         </div>
         <VoiceControl />
       </div>
-      <div className="teacher-body">
-        {panel === 'lesson' && store.run ? <LessonPanel /> : panel === 'chat' ? <ChatPanel /> : panel === 'journal' ? <JournalPanel /> : <HomePanel />}
-      </div>
+      <div className="teacher-body">{inLesson ? <LessonPanel /> : panel === 'journal' ? <JournalPanel /> : <Thread />}</div>
+      {!inLesson && panel !== 'journal' && <Chips />}
       <form
         className="ask"
         onSubmit={(e) => {
@@ -866,9 +967,9 @@ export function Teacher() {
           setQ('')
         }}
       >
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask Wick anything… “what is a spread?”" aria-label="Ask Wick a question" />
-        <button type="submit" disabled={!q.trim()} aria-label="Ask">
-          ↵
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask Wick anything..." aria-label="Ask Wick a question" />
+        <button type="submit" aria-label="Ask">
+          <IconArrowUp />
         </button>
       </form>
     </aside>

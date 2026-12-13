@@ -2,7 +2,7 @@ import { type Section, say, quiz, tryIt, mission, test } from './types'
 
 export const tips: Section = {
   id: 'tips',
-  title: 'Tips & mind',
+  title: 'Mindset',
   kid: 'The habits of good traders',
   lessons: [
     {

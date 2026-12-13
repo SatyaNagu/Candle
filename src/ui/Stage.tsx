@@ -7,10 +7,11 @@ import { Wick } from './Wick'
 import { Sketch } from './Sketch'
 import { ASSET } from '../engine/assets'
 import { CONCEPT, CONCEPTS } from '../brain/concepts'
-import { SECTIONS, lessonById, sectionOf, sectionIndex } from '../lessons'
+import { SECTIONS, LESSONS, lessonById, sectionOf, sectionIndex } from '../lessons'
 import type { DoStep, Focus, Step } from '../lessons/types'
 import { price as fmtPrice, pct, dayLabel, usd } from '../engine/format'
 import { Rich } from './Teacher'
+import { AssetIcon, ChapterIcon, IconArrowLeft, IconArrowRight, IconClock, IconLock } from './icons'
 
 /** The picture that goes with a lesson step: its idea's sketch, or the lesson's. */
 function sketchFor(step: Step, lessonId: string, detour?: string): string | undefined {
@@ -31,7 +32,9 @@ function LessonChart({ focus }: { focus: Focus }) {
   return (
     <div className="lesson-chart">
       <div className="lc-head">
-        <span className="hl-emoji">{a.emoji}</span>
+        <span className="hl-icon">
+          <AssetIcon id={id} size={52} />
+        </span>
         <div>
           <h2>{a.name}</h2>
           <p className="quiet">A live practice chart — prices are pretend</p>
@@ -117,63 +120,128 @@ function MissionCard() {
   )
 }
 
-function Ring({ value, size = 64 }: { value: number; size?: number }) {
-  const r = size / 2 - 6
-  const c = 2 * Math.PI * r
-  return (
-    <svg className="ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-      <circle cx={size / 2} cy={size / 2} r={r} className="ring-bg" />
-      <circle cx={size / 2} cy={size / 2} r={r} className="ring-fg" style={{ strokeDasharray: `${Math.max(0.001, value) * c} ${c}` }} />
-    </svg>
-  )
+/** About how long a lesson takes, from its steps. */
+function minutesFor(lessonId: string) {
+  const l = lessonById(lessonId)
+  const t = l.steps.reduce((sum, st) => sum + (st.kind === 'say' ? 0.35 : st.kind === 'quiz' ? 0.5 : st.kind === 'test' ? 6 : 1.2), 0)
+  return Math.max(2, Math.round(t))
 }
 
-/** Wick standing on your candle. The candle grows taller with everything you learn. */
-function HeroCandle({ mastery }: { mastery: number }) {
-  const h = 34 + 112 * Math.max(0, Math.min(1, mastery))
-  const top = 190 - h
+// The hero picture: Wick on your candle, on a stage, in front of a rising chart.
+// The candle grows taller with everything you learn.
+const SCENE = (() => {
+  const out: { x: number; o: number; c: number; up: boolean }[] = []
+  let p = 196
+  const steps = [-10, 6, -16, -4, 9, -18, -12, 7, -14, -20, 5, -15, -10, -12]
+  steps.forEach((d, i) => {
+    const o = p
+    const c = p + d
+    out.push({ x: 30 + i * 43.5, o, c, up: c < o })
+    p = c
+  })
+  return out
+})()
+
+function HeroScene({ mastery }: { mastery: number }) {
+  const body = 58 + 30 * Math.max(0, Math.min(1, mastery))
+  const top = 224 - body
+  const line = SCENE.map((k, i) => `${i ? 'L' : 'M'}${k.x + 8} ${(k.o + k.c) / 2 - 18}`).join(' ')
+  const last = SCENE[SCENE.length - 1]
   return (
-    <div className="hero-candle" style={{ ['--wick-top' as string]: `${top - 78}px` }}>
-      <svg width="120" height="214" viewBox="0 0 120 214" aria-hidden>
+    <div className="hero-art" style={{ ['--wick-bottom' as string]: `${((260 - top + 2) / 260) * 100}%` }} aria-hidden>
+      <svg viewBox="0 0 640 260" preserveAspectRatio="xMidYMax meet">
         <defs>
-          <linearGradient id="wax" x1="0" x2="1">
-            <stop offset="0" stopColor="#e9d9bd" />
-            <stop offset="0.45" stopColor="#fff4de" />
-            <stop offset="1" stopColor="#cdb491" />
-          </linearGradient>
-          <radialGradient id="pool" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0" stopColor="var(--flame-hi)" stopOpacity="0.55" />
-            <stop offset="1" stopColor="var(--flame-hi)" stopOpacity="0" />
+          <radialGradient id="hs-glow" cx="0.5" cy="0.55" r="0.5">
+            <stop offset="0" stopColor="#7c4dff" stopOpacity="0.55" />
+            <stop offset="0.55" stopColor="#5a33d6" stopOpacity="0.18" />
+            <stop offset="1" stopColor="#5a33d6" stopOpacity="0" />
           </radialGradient>
+          <radialGradient id="hs-lime" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor="var(--flame)" stopOpacity="0.35" />
+            <stop offset="1" stopColor="var(--flame)" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="hs-up" x1="0" x2="1">
+            <stop offset="0" stopColor="#7dfcc8" />
+            <stop offset="1" stopColor="#1fc58a" />
+          </linearGradient>
+          <linearGradient id="hs-dn" x1="0" x2="1">
+            <stop offset="0" stopColor="#c7b0ff" />
+            <stop offset="1" stopColor="#7a4ff0" />
+          </linearGradient>
+          <linearGradient id="hs-podium" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="#8a6cff" />
+            <stop offset="1" stopColor="#4b2fc0" />
+          </linearGradient>
+          <linearGradient id="hs-side" x1="0" x2="1">
+            <stop offset="0" stopColor="#1d1356" />
+            <stop offset="0.5" stopColor="#3a26a0" />
+            <stop offset="1" stopColor="#1d1356" />
+          </linearGradient>
+          <linearGradient id="hs-wax" x1="0" x2="1">
+            <stop offset="0" stopColor="#e6d6b8" />
+            <stop offset="0.42" stopColor="#fff6e2" />
+            <stop offset="1" stopColor="#cdb38c" />
+          </linearGradient>
+          <linearGradient id="hs-line" x1="0" x2="1">
+            <stop offset="0" stopColor="var(--mint)" stopOpacity="0.15" />
+            <stop offset="0.4" stopColor="var(--mint)" />
+            <stop offset="1" stopColor="#c9ffe9" />
+          </linearGradient>
+          <filter id="hs-blur" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
         </defs>
-        <ellipse cx="60" cy={top + 2} rx="56" ry="18" fill="url(#pool)" />
-        <rect className="wax" x="33" y={top} width="54" height={h} rx="8" fill="url(#wax)" />
-        <path d={`M38 ${top + 6} q2 14 0 22 q-3 5 -5 0 q-1 -10 5 -22 z`} fill="#fff7e6" opacity="0.9" />
-        <path d={`M74 ${top + 4} q3 10 1 30 q-2 6 -5 0 q0 -14 4 -30 z`} fill="#f4e2c4" opacity="0.9" />
-        <ellipse cx="60" cy={top + 1} rx="27" ry="6" fill="#fff8ea" />
-        <ellipse cx="60" cy="196" rx="52" ry="11" fill="var(--raise-2)" />
-        <ellipse cx="60" cy="192" rx="44" ry="8" fill="var(--line)" />
+        <ellipse cx="330" cy="150" rx="300" ry="150" fill="url(#hs-glow)" />
+        {SCENE.map((k) => {
+          const behind = k.x > 250 && k.x < 400
+          const y = Math.min(k.o, k.c)
+          const h = Math.max(16, Math.abs(k.c - k.o) + 24)
+          return (
+            <g key={k.x} opacity={behind ? 0.35 : 1} className="hs-candle">
+              <rect x={k.x + 8.2} y={y - 14} width="1.8" height={h + 28} rx="0.9" fill={k.up ? '#8ff7cf' : '#b9a2ff'} opacity="0.8" />
+              <rect x={k.x} y={y} width="18" height={h} rx="4" fill={k.up ? 'url(#hs-up)' : 'url(#hs-dn)'} />
+              <rect x={k.x + 2.5} y={y + 2.5} width="4" height={h - 5} rx="2" fill="#fff" opacity="0.32" />
+            </g>
+          )
+        })}
+        <path d={line} fill="none" stroke="var(--mint)" strokeWidth="7" opacity="0.35" filter="url(#hs-blur)" />
+        <path d={line} fill="none" stroke="url(#hs-line)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx={last.x + 8} cy={(last.o + last.c) / 2 - 18} r="11" fill="var(--mint)" opacity="0.25" className="hs-ping" />
+        <circle cx={last.x + 8} cy={(last.o + last.c) / 2 - 18} r="5.5" fill="#e9fff6" stroke="var(--mint)" strokeWidth="2.5" />
+        {/* the stage */}
+        <ellipse cx="330" cy="236" rx="150" ry="34" fill="url(#hs-lime)" />
+        <path d="M206 228 v22 a124 24 0 0 0 248 0 v-22 z" fill="url(#hs-side)" />
+        <ellipse cx="330" cy="228" rx="124" ry="24" fill="url(#hs-podium)" />
+        <ellipse cx="330" cy="228" rx="124" ry="24" fill="none" stroke="var(--flame)" strokeOpacity="0.55" strokeWidth="1.5" />
+        <ellipse cx="330" cy="226" rx="94" ry="15" fill="#a58bff" opacity="0.35" />
+        {/* the candle */}
+        <rect x="276" y={top} width="108" height={body + 2} rx="12" fill="url(#hs-wax)" />
+        <ellipse cx="330" cy={top + 1} rx="54" ry="11" fill="#fff9ec" />
+        <ellipse cx="330" cy={top + 2} rx="40" ry="6" fill="#efe1c4" />
+        <path d={`M283 ${top + 6} q3 16 0 24 q-3 6 -6 0 q-1 -12 6 -24 z`} fill="#fff7e8" />
+        <path d={`M322 ${top + 9} q3 9 1 15 q-2 5 -5 0 q-1 -7 4 -15 z`} fill="#fff7e8" />
+        <path d={`M368 ${top + 7} q4 12 1 30 q-2 6 -6 0 q0 -16 5 -30 z`} fill="#f6e7cb" />
+        {/* sparkles */}
+        {[
+          [238, 52, 1.1],
+          [430, 70, 1.3],
+          [470, 36, 0.7],
+          [196, 110, 0.6],
+        ].map(([x, y, k], i) => (
+          <path
+            key={i}
+            className="hs-spark"
+            style={{ animationDelay: `${i * 420}ms`, transformOrigin: `${x}px ${y}px` }}
+            d={`M${x} ${y - 11 * k} Q${x + 1.6 * k} ${y - 1.6 * k} ${x + 11 * k} ${y} Q${x + 1.6 * k} ${y + 1.6 * k} ${x} ${y + 11 * k} Q${x - 1.6 * k} ${y + 1.6 * k} ${x - 11 * k} ${y} Q${x - 1.6 * k} ${y - 1.6 * k} ${x} ${y - 11 * k} Z`}
+            fill={i % 2 ? '#ffffff' : 'var(--flame-hi)'}
+          />
+        ))}
       </svg>
       <div className="hero-wick">
-        <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={78} talking={store.speaking} />
+        <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={118} talking={store.speaking} />
       </div>
     </div>
   )
-}
-
-function tilt(e: React.PointerEvent<HTMLElement>) {
-  const el = e.currentTarget
-  const r = el.getBoundingClientRect()
-  const x = (e.clientX - r.left) / r.width
-  const y = (e.clientY - r.top) / r.height
-  el.style.setProperty('--rx', `${(0.5 - y) * 7}deg`)
-  el.style.setProperty('--ry', `${(x - 0.5) * 9}deg`)
-  el.style.setProperty('--gx', `${x * 100}%`)
-  el.style.setProperty('--gy', `${y * 100}%`)
-}
-function untilt(e: React.PointerEvent<HTMLElement>) {
-  e.currentTarget.style.setProperty('--rx', '0deg')
-  e.currentTarget.style.setProperty('--ry', '0deg')
 }
 
 /** Home: where you are in the course, and one clear next step. */
@@ -185,128 +253,127 @@ function Journey() {
   const improving = plan.kind === 'improve' && plan.locked !== undefined
   const needSec = improving ? SECTIONS[plan.locked! - 1] : null
   const needM = needSec ? store.sectionMastery(needSec.id) : 0
+  const lit = store.litCount()
+  const total = LESSONS.length
+  const overall = store.overall()
   return (
     <div className="journey">
       <div className="journey-hero">
-        <div className="canvas-glow" aria-hidden />
-        <HeroCandle mastery={store.overall()} />
         <div className="jh-text">
           {improving && needSec && next ? (
             <>
-              <span className="eyebrow">🔒 Chapter {plan.locked! + 1} · {SECTIONS[plan.locked!].title} is locked</span>
-              <h2>Get {needSec.title} to 75%</h2>
+              <span className="eyebrow">
+                Chapter {plan.locked! + 1} <i>/</i> {SECTIONS[plan.locked!].title} is locked
+              </span>
+              <h1>Get {needSec.title} to 75%</h1>
               <div className="unlock-meter" aria-label={`${Math.round(needM * 100)}% of 75%`}>
                 <i style={{ width: `${Math.min(100, (needM / UNLOCK_AT) * 100)}%` }} />
-                <b className="num">
-                  {Math.round(needM * 100)}% <span className="quiet">/ 75%</span>
-                </b>
               </div>
-              <p className="quiet">
-                Your weakest lesson is “{next.title}” ({Math.round(store.lessonMastery(next.id) * 100)}%). Retake it to raise the chapter and open the next one.
+              <p className="jh-sub">
+                {Math.round(needM * 100)}% of 75%. Your weakest lesson is “{next.title}” — retake it to open the next chapter.
               </p>
-              <button className="btn next" onClick={() => store.openLesson(next.id)} style={{ ['--p' as string]: needM / UNLOCK_AT }}>
-                <span>Retake “{next.title}” →</span>
-              </button>
+              <div className="jh-actions">
+                <button className="btn primary big" onClick={() => store.openLesson(next.id)}>
+                  Retake lesson <IconArrowRight />
+                </button>
+                <span className="jh-time">
+                  <IconClock /> {minutesFor(next.id)} min
+                </span>
+              </div>
             </>
           ) : (
             <>
-              <span className="eyebrow">{first ? 'Welcome to Candle' : next ? `Chapter ${current + 1} · ${SECTIONS[current].title}` : 'Graduate 🎓'}</span>
-              <h2>{next ? (first ? 'Let’s learn trading together' : next.title) : 'Every candle is lit!'}</h2>
-              <p className="quiet">{next ? `Next you’ll learn ${next.sum}.` : 'Retake any lesson to reach 100%, or keep practising in the Trade room.'}</p>
+              <span className="eyebrow">
+                {first ? (
+                  'Welcome to Candle'
+                ) : next ? (
+                  <>
+                    Chapter {current + 1} <i>/</i> {SECTIONS[current].title}
+                  </>
+                ) : (
+                  'Graduate'
+                )}
+              </span>
+              <h1>{next ? (first ? 'Let’s learn trading together' : next.title) : 'Every candle is lit!'}</h1>
+              <p className="jh-sub">{next ? (first ? 'Start with $100 of pretend money and a tiny flame for a teacher.' : `Learn ${next.sum}.`) : 'Retake any lesson to reach 100%, or keep practising in the Trade room.'}</p>
               {next && (
-                <button className="btn next" onClick={() => store.openLesson(next.id)} style={{ ['--p' as string]: store.lessonMastery(next.id) }}>
-                  <span>{first ? 'Start the first lesson' : store.lessons[next.id]?.scores.length ? 'Continue' : next.test ? 'Start the chapter test' : 'Start'} →</span>
-                </button>
+                <div className="jh-actions">
+                  <button className="btn primary big" onClick={() => store.openLesson(next.id)}>
+                    {store.lessons[next.id]?.scores.length ? 'Continue lesson' : next.test ? 'Start the test' : 'Start lesson'} <IconArrowRight />
+                  </button>
+                  <span className="jh-time">
+                    <IconClock /> {minutesFor(next.id)} min
+                  </span>
+                </div>
               )}
             </>
           )}
         </div>
+        <HeroScene mastery={overall} />
       </div>
+
+      <div className="path-head">
+        <h2>Learning path</h2>
+        <span className="path-count">
+          {lit} of {total} lessons
+        </span>
+        <div className="path-bar" aria-label={`${Math.round(overall * 100)}% mastered`}>
+          <i style={{ width: `${Math.max(overall > 0 ? 3 : 0, overall * 100)}%` }} />
+        </div>
+        <b className="num path-pct">{Math.round(overall * 100)}%</b>
+      </div>
+
       <div className="chapters">
         {SECTIONS.map((s, i) => {
           const m = store.sectionMastery(s.id)
-          const lit = s.lessons.filter((l) => store.lessons[l.id]?.done).length
+          const done = s.lessons.filter((l) => store.lessons[l.id]?.done).length
           const open = s.lessons.find((l) => !store.lessons[l.id]?.done) ?? s.lessons[0]
           const locked = !store.chapterUnlocked(i)
-          const prevM = i > 0 ? store.sectionMastery(SECTIONS[i - 1].id) : 1
-          const nextId = !locked ? s.lessons.find((l) => !store.lessons[l.id]?.done && !store.lessonLocked(l.id))?.id : undefined
-          const lockedCount = s.lessons.filter((l) => store.lessonLocked(l.id)).length
-          const shake = (el: HTMLElement) => {
-            el.classList.remove('nope')
-            void el.offsetWidth
-            el.classList.add('nope')
-          }
+          const all = done === s.lessons.length
+          const why = locked ? `Opens when ${SECTIONS[i - 1].title} reaches 75%` : undefined
           return (
-            <div
+            <button
               key={s.id}
               data-chapter={s.id}
-              className={`chapter ${i === current && !locked ? 'now' : ''} ${lit === s.lessons.length ? 'done' : ''} ${locked ? 'locked' : ''}`}
-              onPointerMove={locked ? undefined : tilt}
-              onPointerLeave={locked ? undefined : untilt}
-              style={{ animationDelay: `${i * 45}ms` }}
+              className={`chapter ${i === current && !locked ? 'now' : ''} ${all ? 'done' : ''} ${locked ? 'locked' : ''}`}
+              style={{ animationDelay: `${i * 40}ms` }}
+              title={why}
+              onClick={(e) => {
+                if (locked) {
+                  const el = e.currentTarget
+                  el.classList.remove('nope')
+                  void el.offsetWidth
+                  el.classList.add('nope')
+                }
+                store.openLesson(open.id)
+              }}
+              aria-label={locked ? `Chapter ${i + 1}, ${s.title}: locked. ${why}` : `Chapter ${i + 1}, ${s.title}: ${Math.round(m * 100)}% mastered`}
             >
-              <button
-                className="ch-main"
-                onClick={(e) => {
-                  if (locked) shake(e.currentTarget.parentElement!)
-                  store.openLesson(open.id)
-                }}
-                aria-label={locked ? `Chapter ${i + 1}, ${s.title}: locked` : `Chapter ${i + 1}, ${s.title}: ${Math.round(m * 100)}% mastered`}
-              >
-                <div className="ch-ring">
-                  <Ring value={locked ? 0 : m} />
-                  <b className="num">{locked ? '🔒' : `${Math.round(m * 100)}%`}</b>
-                </div>
-                <div className="ch-text">
-                  <span className="ch-num">Chapter {i + 1}</span>
-                  <b>{s.title}</b>
-                  <span className="quiet">{s.kid}</span>
-                  {locked ? (
-                    <span className="ch-count lock">
-                      Opens at 75% of {SECTIONS[i - 1].title}
-                      {store.chapterUnlocked(i - 1) && <> · {Math.round(prevM * 100)}% now</>}
-                    </span>
-                  ) : (
-                    <span className="ch-count">
-                      {lit} of {s.lessons.length} lessons{lockedCount > 0 && <span className="quiet"> · {lockedCount} locked</span>}
-                    </span>
-                  )}
-                </div>
-              </button>
-              <div className="ch-lessons" aria-label={`${s.title} lessons`}>
-                {s.lessons.map((l, k) => {
-                  const ls = store.lessons[l.id]
-                  const lLocked = store.lessonLocked(l.id)
-                  const done = !!ls?.done
-                  const started = !done && !!ls?.scores.length
-                  const isNext = l.id === nextId
-                  const lm = store.lessonMastery(l.id)
-                  const state = lLocked ? 'locked' : done ? 'done' : isNext ? 'next' : started ? 'started' : 'open'
-                  const label = `${k + 1}. ${l.title} — ${
-                    lLocked ? (locked ? 'chapter locked' : l.test ? 'opens when all lessons are done' : 'locked') : done ? `${Math.round(lm * 100)}% mastered` : isNext ? 'next up' : 'open'
-                  }`
-                  return (
-                    <button
-                      key={l.id}
-                      className={`ml ml-${state} ${l.test ? 'ml-test' : ''}`}
-                      title={label}
-                      aria-label={label}
-                      onClick={(e) => {
-                        if (lLocked) shake(e.currentTarget)
-                        store.openLesson(l.id)
-                      }}
-                    >
-                      <span className="ml-body">
-                        <i style={{ height: `${done ? Math.max(30, lm * 100) : started ? Math.max(15, lm * 100) : 0}%` }} />
-                      </span>
-                      {done && !l.test && <span className="ml-flame" />}
-                      {isNext && <span className="ml-flame big" />}
-                      {lLocked ? <span className="ml-icon">🔒</span> : l.test ? <span className="ml-icon">🏆</span> : null}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+              <span className="ch-icon">
+                <ChapterIcon id={s.id} size={66} />
+              </span>
+              <span className="ch-text">
+                <span className="ch-num">Chapter {String(i + 1).padStart(2, '0')}</span>
+                <b className="ch-name">{s.title}</b>
+                <span className="ch-kid">{s.kid}</span>
+              </span>
+              {locked && (
+                <span className="ch-lock">
+                  <IconLock />
+                </span>
+              )}
+              <span className="ch-foot">
+                <span>
+                  {done} of {s.lessons.length} lessons
+                </span>
+                {!locked && m > 0 && <b className="num">{Math.round(m * 100)}%</b>}
+              </span>
+              {!locked && (m > 0 || i === current) && (
+                <span className="ch-bar">
+                  <i style={{ width: `${m * 100}%` }} />
+                </span>
+              )}
+            </button>
           )
         })}
       </div>
@@ -333,7 +400,7 @@ export function Stage() {
       {mode === 'learn' && run && (
         <nav className="crumbs" aria-label="Where you are">
           <button className="crumb-home" onClick={() => store.leaveLesson()} data-guide="journey">
-            <span aria-hidden>←</span> Journey
+            <IconArrowLeft size={16} /> Journey
           </button>
           <span className="crumb-sep" aria-hidden>
             /
