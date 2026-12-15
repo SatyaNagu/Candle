@@ -3211,3 +3211,27 @@ h3 {
     transition: none;
   }
 }
+
+/* The "l" in the wordmark is a little lit candle. */
+.wordmark {
+  display: inline-flex;
+  align-items: flex-end;
+}
+.candle-l {
+  width: 0.34em;
+  height: 1.12em;
+  margin: 0 0.035em 0.02em;
+  overflow: visible;
+  flex: none;
+}
+.cl-flame {
+  transform-origin: 6px 10px;
+  animation: flick 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 3px rgb(var(--flame-rgb) / 0.9));
+}
+.cl-glow {
+  animation: talkglow 2.6s ease-in-out infinite;
+}
+.cl-fill {
+  transition: y 900ms var(--ease), height 900ms var(--ease);
+}

@@ -6,6 +6,40 @@ import { Wick } from './Wick'
 import { Roll } from './Glide'
 import { AssetIcon, IconBook, IconCandles, IconSpeaker } from './icons'
 
+/** The "l" in candle is a little lit candle; its wax fills with mint as you master the course. */
+function CandleL({ fill }: { fill: number }) {
+  const f = Math.max(0, Math.min(1, fill))
+  const top = 15
+  const h = 25
+  return (
+    <svg className="candle-l" viewBox="0 0 12 40" aria-hidden>
+      <defs>
+        <linearGradient id="cl-wax" x1="0" x2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.6" stopColor="#f3f1ff" />
+          <stop offset="1" stopColor="#cfcbe8" />
+        </linearGradient>
+        <linearGradient id="cl-fill" x1="0" x2="0" y1="1" y2="0">
+          <stop offset="0" stopColor="var(--mint-deep)" />
+          <stop offset="1" stopColor="var(--mint)" />
+        </linearGradient>
+        <clipPath id="cl-body">
+          <rect x="1.6" y={top} width="8.8" height={h} rx="2.2" />
+        </clipPath>
+      </defs>
+      <ellipse className="cl-glow" cx="6" cy="7" rx="6" ry="7" fill="var(--flame)" opacity="0.35" />
+      <path className="cl-flame" d="M6 1.2 C8.3 4.2 9.3 6.2 8.5 8.6 C7.9 10.2 4.1 10.2 3.5 8.6 C2.7 6.2 3.7 4.2 6 1.2 Z" fill="var(--flame)" />
+      <path d="M6 5.4 C7 6.9 7.3 7.9 7 8.8 C6.7 9.6 5.3 9.6 5 8.8 C4.7 7.9 5 6.9 6 5.4 Z" fill="var(--flame-pale)" />
+      <rect x="5.4" y="10.4" width="1.2" height="5" rx="0.6" fill="#3a3f66" />
+      <rect x="1.6" y={top} width="8.8" height={h} rx="2.2" fill="url(#cl-wax)" />
+      <g clipPath="url(#cl-body)">
+        <rect className="cl-fill" x="1.6" y={top + h * (1 - f)} width="8.8" height={h * f} fill="url(#cl-fill)" />
+      </g>
+      <path d={`M2.6 ${top + 1.5} q1 3 0 5`} stroke="#ffffff" strokeOpacity="0.9" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function Header() {
   useStore('ui')
   useStore('market')
@@ -23,7 +57,11 @@ export function Header() {
         <span className="brand-wick">
           <Wick mood="happy" size={46} />
         </span>
-        <span className="wordmark">candle</span>
+        <span className="wordmark" aria-label="candle">
+          <span aria-hidden>cand</span>
+          <CandleL fill={store.overall()} />
+          <span aria-hidden>e</span>
+        </span>
       </div>
 
       <div className="mode-switch" role="tablist" aria-label="Learn or trade" data-mode={mode}>
