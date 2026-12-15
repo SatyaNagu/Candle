@@ -7,6 +7,7 @@ import { ChartCanvas, type ChartLine, type ChartHandle } from './chart/ChartCanv
 import { DragNumber } from './DragNumber'
 import { Wick } from './Wick'
 import { lessonById } from '../lessons'
+import { Glide } from './Glide'
 import { AssetIcon, IconMinus, IconPause, IconPlus } from './icons'
 
 function Spark({ id }: { id: string }) {
@@ -48,7 +49,9 @@ function AssetRail() {
                 {own && <i className="own-dot" title="You own some" />}
               </span>
               <Spark id={a.id} />
-              <span className={`num a-ch ${ch >= 0 ? 'up' : 'down'}`}>{pct(ch, 1)}</span>
+              <span className={`a-ch ${ch >= 0 ? 'up' : 'down'}`}>
+                <Glide value={ch} format={(v) => pct(v, 1)} tint={false} />
+              </span>
             </span>
           </button>
         )
@@ -67,7 +70,9 @@ function Clock() {
   return (
     <div className="clock card" data-guide="clock">
       <div className="clock-time">
-        <b className="num">{clock(t)}</b>
+        <b>
+          <Glide value={t} format={(v) => clock(Math.round(v))} tint={false} ms={900} />
+        </b>
         <span className="quiet">{dayLong(dayOf(t))}</span>
       </div>
       <div className="speeds" role="group" aria-label="How fast time runs">
@@ -240,7 +245,10 @@ function Ticket() {
           </span>
         )}
         <span className="cash-row quiet">
-          Cash <b className="num">{usd(b.cash)}</b>
+          Cash{' '}
+          <b>
+            <Glide value={b.cash} format={(v) => usd(v)} />
+          </b>
           {b.reserved() > 0 && <> · {usd(b.reserved())} in orders</>}
         </span>
       </div>
@@ -381,9 +389,11 @@ export function LiveMarket() {
           </div>
         </div>
         <div className="hl-price">
-          <b className="num">{fmtPrice(q.price)}</b>
-          <span className={`num chip ${day >= 0 ? 'up' : 'down'}`}>
-            {pct(day)} {a.kind === 'stock' && !q.open ? 'last session' : 'today'}
+          <b>
+            <Glide value={q.price} format={(v) => fmtPrice(v)} ms={800} />
+          </b>
+          <span className={`chip ${day >= 0 ? 'up' : 'down'}`}>
+            <Glide value={day} format={(v) => pct(v)} tint={false} /> {a.kind === 'stock' && !q.open ? 'last session' : 'today'}
           </span>
           <span className="tag" title={a.kind === 'crypto' ? 'A real coin, with a pretend practice price' : a.fund ? 'A pretend fund for practice' : 'A pretend company for practice'}>
             Practice price

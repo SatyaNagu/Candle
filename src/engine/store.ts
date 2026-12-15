@@ -15,6 +15,7 @@ import { SCENARIOS } from '../tests/scenarios'
 
 export const SPEEDS = [
   { label: 'Paused', short: '‖', perSec: 0 },
+  { label: '10 minutes each second — calm', short: '10m', perSec: 10 },
   { label: '1 hour each second', short: '1h', perSec: 60 },
   { label: '6 hours each second', short: '6h', perSec: 360 },
   { label: '1 day each second', short: '1d', perSec: 1440 },
@@ -114,6 +115,8 @@ class Store {
   mem: Record<string, { box: number; due: number }> = {}
   /** The days (YYYY-MM-DD) you learned something, for your streak. */
   days: string[] = []
+  /** Your pocket's value once per market day, for the chart on your You page. */
+  equityLog: { t: number; v: number }[] = []
   chat: ChatMsg[] = []
   coach: CoachNote | null = null
   mood: Mood = 'idle'
@@ -194,7 +197,9 @@ class Store {
       const ms = this.last ? Math.min(250, now - this.last) : 0
       this.last = now
       const dt = ms / 1000
-      const speed = SPEEDS[this.ui.speed].perSec
+      const chosen = SPEEDS[this.ui.speed]?.perSec ?? 10
+      // While you're learning, the market keeps ticking but never faster than the calm speed.
+      const speed = this.ui.mode === 'learn' ? Math.min(chosen, SPEEDS[1].perSec) : chosen
       if (speed > 0 && !document.hidden) {
         this.acc += dt * speed
         let steps = Math.floor(this.acc / STEP)
@@ -206,7 +211,14 @@ class Store {
         }
         if (steps > 0) {
           this.dirty = true
-          if (now - this.lastMarketEmit > 110) {
+          // Note your pocket's value once per market day.
+          const day = Math.floor(this.market.t / DAY)
+          const lastDay = this.equityLog.length ? Math.floor(this.equityLog[this.equityLog.length - 1].t / DAY) : -1
+          if (day !== lastDay) {
+            this.equityLog.push({ t: this.market.t, v: this.broker.equity(this.market) })
+            if (this.equityLog.length > 180) this.equityLog.splice(0, this.equityLog.length - 180)
+          }
+          if (now - this.lastMarketEmit > 250) {
             this.lastMarketEmit = now
             this.emit('market')
             if (this.mission && !this.mission.done && this.mission.task === 'watch-day') this.checkMission()
@@ -270,9 +282,12 @@ class Store {
         this.said = new Set(data.said ?? [])
         this.weak = data.weak ?? {}
         this.mem = data.mem ?? {}
+        this.equityLog = data.equityLog ?? []
         this.days = data.days ?? []
         this.chat = data.chat ?? []
         Object.assign(this.ui, data.ui ?? {}, { panel: 'home', mode: 'learn', orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })
+        // Everyone starts on the new calm speed once; faster speeds are a tap away on the clock.
+        if (!data.calmSpeed) this.ui.speed = 1
         this.ui.overlays = { ...this.ui.overlays, ...(data.ui?.overlays ?? {}) }
         // A voice from the removed neural voice feature is no longer available.
         if (this.ui.voiceName?.startsWith('kokoro:')) this.ui.voiceName = null
@@ -301,6 +316,8 @@ class Store {
       said: [...this.said],
       weak: this.weak,
       mem: this.mem,
+      calmSpeed: true,
+      equityLog: this.equityLog.slice(-180),
       days: this.days.slice(-90),
       chat: this.chat.slice(-30),
       ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk, voiceName, name },
@@ -325,6 +342,7 @@ class Store {
 
   resetWallet() {
     this.broker.reset(this.market)
+    this.equityLog = [{ t: this.market.t, v: START_CASH }]
     this.note('Fresh start! Your pocket has $100 of pretend money again. Everything you learned is still here. 🕯️', 'happy')
     this.emit()
   }

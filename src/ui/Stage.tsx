@@ -4,6 +4,7 @@ import { TestStage } from './TestStage'
 import { BoardHost } from '../boards'
 import { ChartCanvas } from './chart/ChartCanvas'
 import { Wick } from './Wick'
+import { Glide } from './Glide'
 import { ASSET } from '../engine/assets'
 import { CONCEPT, CONCEPTS } from '../brain/concepts'
 import { SECTIONS, LESSONS, lessonById, sectionOf, sectionIndex } from '../lessons'
@@ -33,8 +34,12 @@ function LessonChart({ focus }: { focus: Focus }) {
           <p className="quiet">A live practice chart — prices are pretend</p>
         </div>
         <div className="lc-price">
-          <b className="num">{fmtPrice(q.price)}</b>
-          <span className={`num chip ${day >= 0 ? 'up' : 'down'}`}>{pct(day)}</span>
+          <b>
+            <Glide value={q.price} format={(v) => fmtPrice(v)} ms={800} />
+          </b>
+          <span className={`chip ${day >= 0 ? 'up' : 'down'}`}>
+            <Glide value={day} format={(v) => pct(v)} tint={false} />
+          </span>
         </div>
       </div>
       <div className="chart-box">

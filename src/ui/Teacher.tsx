@@ -867,6 +867,47 @@ function Habits() {
   )
 }
 
+/** Your $100 over time: one point per market day. */
+function PocketChart() {
+  const log = store.equityLog
+  if (log.length < 2) return null
+  const vs = log.map((p) => p.v)
+  const lo = Math.min(...vs, 100)
+  const hi = Math.max(...vs, 100)
+  const W = 300
+  const H = 90
+  const x = (i: number) => (i / (log.length - 1)) * W
+  const y = (v: number) => 8 + (1 - (v - lo) / (hi - lo || 1)) * (H - 16)
+  const line = log.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ')
+  const last = vs[vs.length - 1]
+  const ch = last / 100 - 1
+  const up = ch >= 0
+  return (
+    <div className={`pocket-chart ${up ? 'up' : 'down'}`}>
+      <div className="pc-head">
+        <span>Your $100 over time</span>
+        <b className="num">
+          {usd(last)} <i>{(ch * 100).toFixed(1)}%</i>
+        </b>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-label={`Your pocket went from $100 to ${usd(last)}`}>
+        <defs>
+          <linearGradient id="pc-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor={up ? 'var(--mint)' : 'var(--rose)'} stopOpacity="0.35" />
+            <stop offset="1" stopColor={up ? 'var(--mint)' : 'var(--rose)'} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`M0,${y(100)} H${W}`} stroke="rgba(255,255,255,0.18)" strokeDasharray="4 5" />
+        <path d={`${line} L${W},${H} L0,${H} Z`} fill="url(#pc-fill)" />
+        <path d={line} fill="none" stroke={up ? 'var(--mint)' : 'var(--rose)'} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <span className="pc-foot">
+        {log.length} market days · dashed line = your starting $100
+      </span>
+    </div>
+  )
+}
+
 function JournalPanel() {
   const b = store.broker
   const trades = [...b.trades].reverse().slice(0, 40)
@@ -917,6 +958,7 @@ function JournalPanel() {
           <span>Due for a refresh</span>
         </div>
       </div>
+      <PocketChart />
       <h3>Your trading journal</h3>
       <Habits />
       <p className="quiet">
