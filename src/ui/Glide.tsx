@@ -47,14 +47,14 @@ export function Glide({ value, format, className = '', ms = 650, tint = true }: 
 }
 
 /**
- * A price or amount that stays still while the market wiggles: it shows a new
- * value at most once every `every` ms, as one soft step (no rolling digits),
- * with a brief green or red glow for the direction.
+ * A price or amount that rolls like an odometer: each digit slides up or down to
+ * its new value. It takes a new value about once a second, so the number keeps
+ * moving gently instead of flickering or jumping, and glows green or red briefly
+ * to show the direction.
  */
-export function Calm({ value, format, className = '', every = 2000, tint = true }: { value: number; format: (v: number) => string; className?: string; every?: number; tint?: boolean }) {
+export function Roll({ value, format, className = '', every = 1600, tint = true }: { value: number; format: (v: number) => string; className?: string; every?: number; tint?: boolean }) {
   const [shown, setShown] = useState(value)
   const [dir, setDir] = useState<'' | 'up' | 'down'>('')
-  const [beat, setBeat] = useState(0)
   const latest = useRef(value)
   const lastAt = useRef(0)
   const pending = useRef(0)
@@ -70,12 +70,11 @@ export function Calm({ value, format, className = '', every = 2000, tint = true 
       if (tint) {
         setDir(v > shownRef.current ? 'up' : 'down')
         window.clearTimeout(fade.current)
-        fade.current = window.setTimeout(() => setDir(''), 1100)
+        fade.current = window.setTimeout(() => setDir(''), 1400)
       }
       shownRef.current = v
       lastAt.current = performance.now()
       setShown(v)
-      setBeat((b) => b + 1)
     }
     if (value === shownRef.current || pending.current) return
     const wait = every - (performance.now() - lastAt.current)
@@ -91,9 +90,28 @@ export function Calm({ value, format, className = '', every = 2000, tint = true 
     [],
   )
 
+  const text = format(shown)
+  const n = text.length
   return (
-    <span key={beat} className={`num calm ${beat ? 'calm-step' : ''} ${dir ? `glide-${dir}` : ''} ${className}`}>
-      {format(shown)}
+    <span className={`num roll ${dir ? `glide-${dir}` : ''} ${className}`} aria-label={text}>
+      {text.split('').map((ch, i) =>
+        ch >= '0' && ch <= '9' ? (
+          // Keyed from the right, so a digit keeps its column when the number grows ($999 → $1,000).
+          <span key={`d${n - i}`} className="roll-col" aria-hidden>
+            <span className="roll-strip" style={{ transform: `translateY(-${+ch * 10}%)` }}>
+              {DIGITS.map((d) => (
+                <span key={d}>{d}</span>
+              ))}
+            </span>
+          </span>
+        ) : (
+          <span key={`c${n - i}${ch}`} className="roll-ch" aria-hidden>
+            {ch}
+          </span>
+        ),
+      )}
     </span>
   )
 }
+
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']

@@ -4,7 +4,7 @@ import { TestStage } from './TestStage'
 import { BoardHost } from '../boards'
 import { ChartCanvas } from './chart/ChartCanvas'
 import { Wick } from './Wick'
-import { Calm } from './Glide'
+import { Roll } from './Glide'
 import { ASSET } from '../engine/assets'
 import { CONCEPT, CONCEPTS } from '../brain/concepts'
 import { SECTIONS, LESSONS, lessonById, sectionOf, sectionIndex } from '../lessons'
@@ -35,10 +35,10 @@ function LessonChart({ focus }: { focus: Focus }) {
         </div>
         <div className="lc-price">
           <b>
-            <Calm value={q.price} format={(v) => fmtPrice(v)} />
+            <Roll value={q.price} format={(v) => fmtPrice(v)} />
           </b>
           <span className={`chip ${day >= 0 ? 'up' : 'down'}`}>
-            <Calm value={day} format={(v) => pct(v)} tint={false} />
+            <Roll value={day} format={(v) => pct(v)} tint={false} />
           </span>
         </div>
       </div>

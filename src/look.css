@@ -3177,3 +3177,37 @@ h3 {
     animation: none;
   }
 }
+
+/* Odometer numbers: each digit slides to its new value. */
+.roll {
+  display: inline-flex;
+  align-items: flex-start;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.roll-col {
+  display: inline-block;
+  height: 1.15em;
+  overflow: hidden;
+}
+.roll-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 1100ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.roll-strip > span {
+  display: block;
+  height: 1.15em;
+  line-height: 1.15em;
+  text-align: center;
+}
+.roll-ch {
+  display: inline-block;
+  height: 1.15em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roll-strip {
+    transition: none;
+  }
+}
