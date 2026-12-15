@@ -3160,3 +3160,20 @@ h3 {
   font-size: 12px;
   color: var(--quiet);
 }
+
+/* Calm numbers: one soft step when they change, no rolling digits. */
+.calm-step {
+  display: inline-block;
+  animation: calmstep 320ms var(--ease);
+}
+@keyframes calmstep {
+  from {
+    opacity: 0.35;
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calm-step {
+    animation: none;
+  }
+}

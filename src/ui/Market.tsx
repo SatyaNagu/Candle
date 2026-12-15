@@ -7,7 +7,7 @@ import { ChartCanvas, type ChartLine, type ChartHandle } from './chart/ChartCanv
 import { DragNumber } from './DragNumber'
 import { Wick } from './Wick'
 import { lessonById } from '../lessons'
-import { Glide } from './Glide'
+import { Calm, Glide } from './Glide'
 import { AssetIcon, IconMinus, IconPause, IconPlus } from './icons'
 
 function Spark({ id }: { id: string }) {
@@ -50,7 +50,7 @@ function AssetRail() {
               </span>
               <Spark id={a.id} />
               <span className={`a-ch ${ch >= 0 ? 'up' : 'down'}`}>
-                <Glide value={ch} format={(v) => pct(v, 1)} tint={false} />
+                <Calm value={ch} format={(v) => pct(v, 1)} tint={false} every={3000} />
               </span>
             </span>
           </button>
@@ -247,7 +247,7 @@ function Ticket() {
         <span className="cash-row quiet">
           Cash{' '}
           <b>
-            <Glide value={b.cash} format={(v) => usd(v)} />
+            <Calm value={b.cash} format={(v) => usd(v)} every={600} />
           </b>
           {b.reserved() > 0 && <> · {usd(b.reserved())} in orders</>}
         </span>
@@ -390,10 +390,10 @@ export function LiveMarket() {
         </div>
         <div className="hl-price">
           <b>
-            <Glide value={q.price} format={(v) => fmtPrice(v)} ms={800} />
+            <Calm value={q.price} format={(v) => fmtPrice(v)} />
           </b>
           <span className={`chip ${day >= 0 ? 'up' : 'down'}`}>
-            <Glide value={day} format={(v) => pct(v)} tint={false} /> {a.kind === 'stock' && !q.open ? 'last session' : 'today'}
+            <Calm value={day} format={(v) => pct(v)} tint={false} /> {a.kind === 'stock' && !q.open ? 'last session' : 'today'}
           </span>
           <span className="tag" title={a.kind === 'crypto' ? 'A real coin, with a pretend practice price' : a.fund ? 'A pretend fund for practice' : 'A pretend company for practice'}>
             Practice price

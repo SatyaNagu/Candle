@@ -3,6 +3,8 @@ import { ASSETS, ASSET, MARKET_NEWS, type AssetDef } from './assets'
 
 // Time in the practice market is counted in minutes. One step is 5 minutes.
 export const STEP = 5
+/** How much of each asset's volatility the practice market uses. */
+const GENTLE = 0.7
 export const DAY = 1440
 /** Regular stock session: 9:30 to 16:00. */
 export const OPEN = 570
@@ -228,7 +230,9 @@ export class Market {
       const stock = a.kind === 'stock'
       const steps = stock ? STOCK_STEPS : CRYPTO_STEPS
       const yearSteps = stock ? 252 * STOCK_STEPS : 365 * CRYPTO_STEPS
-      const sig = stock ? a.vol * Math.sqrt(0.85 / STOCK_STEPS) : a.vol / Math.sqrt(CRYPTO_STEPS)
+      // Practice prices swing a bit gentler than the asset's full volatility, so they don't race by
+      // at the calm speed. Every asset is scaled the same, so calm vs wild stays true.
+      const sig = (stock ? a.vol * Math.sqrt(0.85 / STOCK_STEPS) : a.vol / Math.sqrt(CRYPTO_STEPS)) * GENTLE
       const z = Math.sqrt(a.share) * (stock ? zs : zc) + Math.sqrt(1 - a.share) * rng.gauss()
       const mood = stock ? this.mood.stock * 0.45 * (a.share + 0.3) : this.mood.crypto * 1.3 * (0.4 + a.share)
       let ret = (a.drift + mood) / yearSteps - (sig * sig) / 2 + sig * z

@@ -3,7 +3,7 @@ import { ASSET } from '../engine/assets'
 import { usd, pct } from '../engine/format'
 import { START_CASH } from '../engine/broker'
 import { Wick } from './Wick'
-import { Glide } from './Glide'
+import { Calm } from './Glide'
 import { AssetIcon, IconBook, IconCandles, IconSpeaker } from './icons'
 
 export function Header() {
@@ -58,10 +58,10 @@ export function Header() {
         <button className="pocket" data-guide="pocket" onClick={toggleYou} title="Open your trading journal">
           <span className="pocket-label">Practice balance</span>
           <b>
-            <Glide value={eq} format={(v) => usd(v)} />
+            <Calm value={eq} format={(v) => usd(v)} />
           </b>
           <span className={`chip ${ch >= 0 ? 'up' : 'down'}`}>
-            <Glide value={ch} format={(v) => pct(v)} tint={false} />
+            <Calm value={ch} format={(v) => pct(v)} tint={false} />
           </span>
         </button>
         <button
