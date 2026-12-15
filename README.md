@@ -60,7 +60,7 @@ Every question, task and even your live trades are linked to an idea. Miss one a
 
 **Know vs Do**
 
-Knowing isn’t enough — Candle also measures how you actually trade. Tap your avatar (top right) to see *Know* and *Do* side by side, set the name Wick calls you, and read your trading journal: Know is lessons mastered, Do comes from your last practice buys — did you use a safety stop, risk about 2% or less, plan a target or write why, stay calm (no rushing or revenge trades), and keep any one thing under 40% of your money? The candle in the logo fills with what you know; its **flame** grows or shrinks with what you do. The journal explains each habit in a plain sentence with a dot per trade.
+Knowing isn’t enough — Candle also measures how you actually trade. Tap your avatar (top right) to see *Know* and *Do* side by side, set the name Wick calls you, and read your trading journal: Know is lessons mastered, Do comes from your last practice buys — did you use a safety stop, risk about 2% or less, plan a target or write why, stay calm (no rushing or revenge trades), and keep any one thing under 40% of your money? The little candle that makes the “l” of the candle wordmark fills with mint as you master the course. The journal explains each habit in a plain sentence with a dot per trade.
 
 **Plan it ✦ (unlocks after the 2% rule lesson)**
 
