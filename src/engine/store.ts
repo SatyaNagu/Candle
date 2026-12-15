@@ -9,7 +9,7 @@ import { fx } from '../fx/embers'
 import { speak, hush, setVoice, onSpeaking } from '../fx/voice'
 import { coachTrade, coachNews, coachDividend, coachReject, coachOrder, coachUnlock } from '../brain/coach'
 import { answer as brainAnswer, type Reply } from '../brain/ask'
-import { CONCEPT } from '../brain/concepts'
+import { CONCEPT, CONCEPTS } from '../brain/concepts'
 import { TestRun, type Task } from '../tests/run'
 import { SCENARIOS } from '../tests/scenarios'
 
@@ -97,6 +97,9 @@ const SAVE_KEY = 'candle.save.v1'
 /** How much of a chapter you must master before the next one opens. */
 export const UNLOCK_AT = 0.75
 export const REVIEW_ID = '__review'
+const DAY_MS = 24 * 3600 * 1000
+/** Days until an idea comes back, for memory boxes 1–5. */
+const BOXES = [1, 3, 7, 14, 30]
 
 type Channel = 'ui' | 'market'
 
@@ -107,13 +110,17 @@ class Store {
   tools = new Set<Tool>()
   said = new Set<string>()
   weak: Record<string, Weak> = {}
+  /** Spaced review: each learned idea sits in a memory box and comes back when it's due. */
+  mem: Record<string, { box: number; due: number }> = {}
+  /** The days (YYYY-MM-DD) you learned something, for your streak. */
+  days: string[] = []
   chat: ChatMsg[] = []
   coach: CoachNote | null = null
   mood: Mood = 'idle'
   moodAt = 0
   /** True while Wick is reading aloud (drives the lip-sync). */
   speaking = false
-  run: { id: string; steps: RunStep[]; i: number; st: StepState; detoured: boolean } | null = null
+  run: { id: string; steps: RunStep[]; i: number; st: StepState; detoured: boolean; refresh?: boolean } | null = null
   mission: MissionState | null = null
   test: TestRun | null = null
   celebrate: { lesson: string; mastery: number; secBefore: number; secAfter: number; unlocked: Tool[] } | null = null
@@ -262,6 +269,8 @@ class Store {
         this.tools = new Set(data.tools ?? [])
         this.said = new Set(data.said ?? [])
         this.weak = data.weak ?? {}
+        this.mem = data.mem ?? {}
+        this.days = data.days ?? []
         this.chat = data.chat ?? []
         Object.assign(this.ui, data.ui ?? {}, { panel: 'home', mode: 'learn', orderMode: 'now', limitPrice: null, planStop: null, planTarget: null })
         this.ui.overlays = { ...this.ui.overlays, ...(data.ui?.overlays ?? {}) }
@@ -282,7 +291,7 @@ class Store {
   save() {
     if (this.resetting) return
     this.dirty = false
-    const { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk, voiceName } = this.ui
+    const { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk, voiceName, name } = this.ui
     const data = {
       v: 1,
       market: this.market.toJSON(),
@@ -291,8 +300,10 @@ class Store {
       tools: [...this.tools],
       said: [...this.said],
       weak: this.weak,
+      mem: this.mem,
+      days: this.days.slice(-90),
       chat: this.chat.slice(-30),
-      ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk, voiceName },
+      ui: { asset, speed, sound, voice, amount, chartMode, overlays, pro, zoom, planRisk, voiceName, name },
     }
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(data))
@@ -687,6 +698,76 @@ class Store {
     this.emit()
   }
 
+  // ───────────── spaced review ─────────────
+  /** Ideas whose review is due now, soonest first. */
+  dueList() {
+    const now = Date.now()
+    return Object.entries(this.mem)
+      .filter(([id, m]) => m.due <= now && CONCEPT[id])
+      .sort((a, b) => a[1].due - b[1].due)
+      .map(([id]) => id)
+  }
+
+  /** How strong your memory is: ideas in each box. */
+  memoryStats() {
+    const v = Object.values(this.mem)
+    return { total: v.length, strong: v.filter((m) => m.box >= 4).length, due: this.dueList().length }
+  }
+
+  /** Right first time → the idea waits longer; missed → it comes back tomorrow. */
+  remember(id: string, right: boolean) {
+    const m = this.mem[id] ?? { box: 1, due: 0 }
+    m.box = right ? Math.min(BOXES.length, m.box + 1) : 1
+    m.due = Date.now() + BOXES[m.box - 1] * DAY_MS
+    this.mem[id] = m
+    this.dirty = true
+  }
+
+  /** A short session of due ideas: one fresh question each, no re-reading first. */
+  openRefresh() {
+    const due = this.dueList().slice(0, 5)
+    if (!due.length) return
+    hush()
+    const steps: RunStep[] = due.map((id) => {
+      const c = CONCEPT[id]
+      const check = this.freshCheck(id)
+      return { step: { kind: 'quiz', q: check.q, options: check.options, answer: check.answer, why: check.why, concept: id, hint: c.remind }, orig: null, detour: id }
+    })
+    this.run = { id: REVIEW_ID, steps, i: 0, st: this.freshStep(), detoured: true, refresh: true }
+    this.test = null
+    this.celebrate = null
+    this.ui.panel = 'lesson'
+    this.ui.mode = 'learn'
+    sfx('step')
+    this.enterStep()
+    this.emit()
+  }
+
+  // ───────────── streak ─────────────
+  markActive() {
+    const d = new Date()
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    if (this.days[this.days.length - 1] !== key) {
+      this.days.push(key)
+      this.dirty = true
+    }
+  }
+
+  /** Days in a row you've learned something (today counts once you do). */
+  streak() {
+    const set = new Set(this.days)
+    const key = (t: Date) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+    const d = new Date()
+    const today = set.has(key(d))
+    if (!today) d.setDate(d.getDate() - 1)
+    let n = 0
+    while (set.has(key(d))) {
+      n++
+      d.setDate(d.getDate() - 1)
+    }
+    return { count: n, today }
+  }
+
   private freshStep(): StepState {
     return { picked: null, attempts: 0, complete: false, skipped: false, hints: 0, order: [], chatFrom: this.chat.length }
   }
@@ -847,9 +928,12 @@ class Store {
           if (run.id === REVIEW_ID && w) delete this.weak[rs.detour]
         } else this.proved(step.concept)
       }
+      if (run.refresh && rs.detour) this.remember(rs.detour, run.st.attempts === 0)
+      this.markActive()
       this.readAloud('Yes! ' + step.why, true)
     } else {
       if (run.st.attempts === 0) this.miss(step.concept, run.id === REVIEW_ID ? this.currentChapter() : sectionIndex(run.id))
+      if (run.refresh && rs.detour && run.st.attempts === 0) this.remember(rs.detour, false)
       run.st.attempts++
       sfx('wrong')
       this.setMood('worried')
@@ -941,7 +1025,11 @@ class Store {
       sfx('light')
       this.setMood('proud')
       this.note(
-        this.weakList().length ? 'Review done! A few ideas still need practice — they’ll come back later.' : 'Review done! Every tricky idea is fixed now. 🔥',
+        run.refresh
+          ? `Memory boosted! ${this.memoryStats().strong} ideas are strong now — the rest come back when it’s time.`
+          : this.weakList().length
+            ? 'Review done! A few ideas still need practice — they’ll come back later.'
+            : 'Review done! Every tricky idea is fixed now. 🔥',
         'proud',
       )
       this.emit()
@@ -954,6 +1042,8 @@ class Store {
     const wasDone = ls.done
     ls.done = true
     ls.at = 0
+    for (const c of CONCEPTS) if (c.lesson === run.id && !this.mem[c.id]) this.mem[c.id] = { box: 1, due: Date.now() + DAY_MS }
+    this.markActive()
     const m = this.lessonMastery(run.id)
     ls.best = Math.max(ls.best, m)
     const unlocked: Tool[] = []
@@ -1143,6 +1233,7 @@ class Store {
     if (!q) return
     if (q === '__journal') return this.set({ panel: 'journal' })
     if (q === '__review') return this.openReview()
+    if (q === '__refresh') return this.openRefresh()
     if (q.startsWith('__asset:')) {
       this.selectAsset(q.slice(8))
       return this.set({ mode: 'trade' })

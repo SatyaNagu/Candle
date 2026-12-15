@@ -9,7 +9,7 @@ import { CONCEPT, CONCEPTS } from '../brain/concepts'
 import { SECTIONS, LESSONS, lessonById, sectionOf, sectionIndex } from '../lessons'
 import type { DoStep, Focus, Step } from '../lessons/types'
 import { price as fmtPrice, pct, dayLabel } from '../engine/format'
-import { AssetIcon, ChapterIcon, IconArrowLeft, IconArrowRight, IconClock, IconHelp, IconLock } from './icons'
+import { AssetIcon, ChapterIcon, IconArrowLeft, IconArrowRight, IconClock, IconHelp, IconLock, Img3D } from './icons'
 import { SCENES, sceneId } from './scenes/scenes'
 import { SceneView } from './scenes/View'
 
@@ -74,8 +74,8 @@ function LessonCanvas() {
   const quiz = rs.step.kind === 'quiz'
   return (
     <div className="canvas lesson-scene" key={run.id + run.i}>
-      <span className="eyebrow">{rs.detour ? `${CONCEPT[rs.detour]?.name} · a new way to see it` : review ? 'Review' : lesson!.sum}</span>
-      <h1 className="ls-title">{review ? 'Practice your tricky ideas' : lesson!.title}</h1>
+      <span className="eyebrow">{run.refresh && rs.detour ? `Memory boost · ${CONCEPT[rs.detour]?.name}` : rs.detour ? `${CONCEPT[rs.detour]?.name} · a new way to see it` : review ? 'Review' : lesson!.sum}</span>
+      <h1 className="ls-title">{run.refresh ? 'Do you still remember?' : review ? 'Practice your tricky ideas' : lesson!.title}</h1>
       <div className="ls-stage">{sid ? <SceneView id={sid} mood={store.mood} talking={store.speaking} /> : <Wick mood={store.mood === 'idle' ? 'happy' : store.mood} size={140} talking={store.speaking} />}</div>
       {quiz ? (
         <div className="takeaway ask-turn">
@@ -243,6 +243,43 @@ function HeroScene({ mastery }: { mastery: number }) {
   )
 }
 
+/** Your streak, and the ideas due for a quick refresh. */
+function MemoryRow() {
+  const st = store.streak()
+  const due = store.dueList().length
+  const mem = store.memoryStats()
+  if (!st.count && !due && !mem.total) return null
+  return (
+    <div className="memory-row">
+      <span className={`streak ${st.today ? 'lit' : ''}`} title="Days in a row you’ve learned something">
+        <i className="streak-flame" aria-hidden />
+        {st.count ? (
+          <>
+            <b className="num">{st.count}-day</b> streak{!st.today && ' — learn today to keep it going'}
+          </>
+        ) : (
+          'Start a streak today'
+        )}
+      </span>
+      {due > 0 ? (
+        <button className="refresh-pill" onClick={() => store.openRefresh()}>
+          <Img3D name="brain" size={28} />
+          <span>
+            Refresh <b className="num">{due}</b> idea{due > 1 ? 's' : ''} before you forget
+          </span>
+          <IconArrowRight size={18} />
+        </button>
+      ) : (
+        mem.total > 0 && (
+          <span className="memory-calm" title="Ideas you’ve learned come back for a quick check after 1, 3, 7, 14 and 30 days">
+            <Img3D name="brain" size={26} /> {mem.strong} of {mem.total} ideas strong in memory · nothing due
+          </span>
+        )
+      )}
+    </div>
+  )
+}
+
 /** Home: where you are in the course, and one clear next step. */
 function Journey() {
   const plan = store.plan()
@@ -311,6 +348,7 @@ function Journey() {
         <HeroScene mastery={overall} />
       </div>
 
+      <MemoryRow />
       <div className="path-head">
         <h2>Learning path</h2>
         <span className="path-count">
@@ -401,11 +439,11 @@ export function Stage() {
           <button className="crumb-home" onClick={() => store.leaveLesson()} data-guide="journey">
             <IconArrowLeft size={16} /> Journey
           </button>
-          <span className="crumb">{run.id === REVIEW_ID ? 'Review' : `Chapter ${sectionIndex(run.id) + 1} · ${sectionOf(run.id).title}`}</span>
+          <span className="crumb">{run.refresh ? 'Memory boost' : run.id === REVIEW_ID ? 'Review' : `Chapter ${sectionIndex(run.id) + 1} · ${sectionOf(run.id).title}`}</span>
           <span className="crumb-sep" aria-hidden>
             /
           </span>
-          <b className="crumb now">{run.id === REVIEW_ID ? 'Tricky ideas' : lessonById(run.id).title}</b>
+          <b className="crumb now">{run.refresh ? 'Refresh what you learned' : run.id === REVIEW_ID ? 'Tricky ideas' : lessonById(run.id).title}</b>
           <span className="crumb-step num">
             Step {run.i + 1} of {run.steps.length}
           </span>

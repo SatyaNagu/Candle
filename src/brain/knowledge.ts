@@ -301,5 +301,12 @@ export function search(question: string, lesson?: string, limit = 5): Hit[] {
   return out.slice(0, limit)
 }
 
+/** The lesson's own explanation cards, in order (for "tell me more"). */
+export function cardsFor(lesson: string): Card[] {
+  const all = index().map((d) => d.card).filter((c) => c.lesson === lesson)
+  // The lesson's own explanations first, in order; then its practice questions.
+  return [...all.filter((c) => c.kind === 'step'), ...all.filter((c) => c.kind === 'quiz')]
+}
+
 /** For checking the brain while developing. */
 export const knowledgeSize = () => index().length

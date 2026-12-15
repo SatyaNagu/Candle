@@ -26,8 +26,13 @@ function supplyDemand(q: string): Verdict[] | null {
   if (!/(price|prices|value|cost|worth|go(es)? (up|down)|rise|fall)/.test(q)) return null
   const out: Verdict[] = []
   for (const p of parts(q)) {
-    const buy = BUY.test(p)
-    const sell = SELL.test(p)
+    let buy = BUY.test(p)
+    let sell = SELL.test(p)
+    // "more buyers than sellers" / "fewer sellers than buyers": one side wins.
+    if (buy && sell) {
+      if (/\b(more|lots more|many more)\s+(\w+\s+)?(buy\w*|demand|bulls?)\s+than\b|\b(fewer|less)\s+(\w+\s+)?(sell\w*|supply)\s+than\b/.test(p)) sell = false
+      else if (/\b(more|lots more|many more)\s+(\w+\s+)?(sell\w*|supply|bears?)\s+than\b|\b(fewer|less)\s+(\w+\s+)?(buy\w*|demand)\s+than\b/.test(p)) buy = false
+    }
     let up = UP.test(p.replace(/\b(sell|buy|give|pick|set) up\b/g, ''))
     let down = DOWN.test(p)
     if (buy === sell || up === down) continue

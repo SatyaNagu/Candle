@@ -9,11 +9,11 @@ import { usd, price as fmtPrice, dateOf } from '../engine/format'
 import { ASSET } from '../engine/assets'
 import { dayOf } from '../engine/market'
 import { clock } from '../engine/format'
-import { GLOSSARY } from '../brain/glossary'
+import { GLOSSARY, type Word } from '../brain/glossary'
 import { SCENES } from './scenes/scenes'
 import { IdeaCards, SceneView } from './scenes/View'
 import { sceneFor } from './Stage'
-import { AssetIcon, BitcoinCoin, IconArrowLeft, IconArrowRight, IconArrowUp, IconBulb, IconChart, IconHelp, IconLayers, IconWave, Pie3D } from './icons'
+import { AssetIcon, BitcoinCoin, IconArrowLeft, IconArrowRight, IconArrowUp, IconBulb, IconChart, IconHelp, IconLayers, IconSpark, IconWave, Pie3D } from './icons'
 
 /** Lesson text: **bold** and live prices like {price:BTC}. `limit` shows only the first characters (for typing). */
 export function Rich({ text, limit }: { text: string; limit?: number }) {
@@ -26,15 +26,55 @@ export function Rich({ text, limit }: { text: string; limit?: number }) {
         if (left <= 0) return null
         const t = p.t.slice(0, left)
         left -= p.t.length
+        const word = p.b ? termFor(p.t) : undefined
         return p.b ? (
           <b key={i} className={toneOf(p.t)}>
-            {t}
+            {word ? <Term text={t} word={word} /> : t}
           </b>
         ) : (
           <span key={i}>{t}</span>
         )
       })}
     </>
+  )
+}
+
+/** Every trading word and its other names, for tap-to-define. */
+const TERMS = (() => {
+  const m = new Map<string, Word>()
+  for (const w of GLOSSARY) for (const a of [w.t, ...w.a]) if (a.length >= 3 && !m.has(a.toLowerCase())) m.set(a.toLowerCase(), w)
+  return m
+})()
+function termFor(text: string): Word | undefined {
+  const k = text.toLowerCase().replace(/[^a-z0-9 &/%-]/g, '').trim()
+  return TERMS.get(k) ?? TERMS.get(k.replace(/es$/, '')) ?? TERMS.get(k.replace(/s$/, ''))
+}
+
+/** A trading word you can tap to see what it means, right where you are. */
+function Term({ text, word }: { text: string; word: Word }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span
+      className={`term ${open ? 'open' : ''}`}
+      role="button"
+      tabIndex={0}
+      aria-expanded={open}
+      title="Tap to see what this means"
+      onClick={(e) => {
+        e.stopPropagation()
+        setOpen(!open)
+      }}
+      onBlur={() => setOpen(false)}
+      onKeyDown={(e) => (e.key === 'Escape' ? setOpen(false) : e.key === 'Enter' ? setOpen(!open) : null)}
+    >
+      {text}
+      {open && (
+        <span className="term-pop" role="tooltip">
+          <b>{word.t}</b>
+          {word.d}
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -275,9 +315,9 @@ function LessonPanel() {
       <div className="lesson-top">
         <div>
           <span className="eyebrow">
-            {isReview ? 'Review · ideas to fix' : `${sectionOf(run.id).title} · lesson ${lessonNumber(run.id)} of ${LESSONS.length}`}
+            {run.refresh ? 'Memory boost · spaced review' : isReview ? 'Review · ideas to fix' : `${sectionOf(run.id).title} · lesson ${lessonNumber(run.id)} of ${LESSONS.length}`}
           </span>
-          <h3>{isReview ? 'Practice your tricky ideas' : lesson!.title}</h3>
+          <h3>{run.refresh ? 'Do you still remember?' : isReview ? 'Practice your tricky ideas' : lesson!.title}</h3>
         </div>
       </div>
       <div className={`lesson-body ${detour ? 'is-detour' : ''}`} key={run.id + run.i}>
@@ -296,7 +336,7 @@ function LessonPanel() {
             </button>
           )}
           <button className="btn next" onClick={() => store.nextStep()} disabled={!st.complete} style={{ ['--p' as string]: progress }}>
-            <span>{last ? (isReview ? 'Finish review' : 'Light the candle') : 'Next'}</span>
+            <span>{last ? (run.refresh ? 'Finish' : isReview ? 'Finish review' : 'Light the candle') : 'Next'}</span>
             <IconArrowRight />
           </button>
         </div>
@@ -743,10 +783,11 @@ function Chips() {
     ]
   else {
     const next = store.nextUp()
+    const due = store.dueList().length
     const word = next ? GLOSSARY.find((w) => w.l === next.id) : undefined
     const q = word ? (word.t.length <= 12 ? `What is ${word.t.length <= 4 ? word.t : word.t.toLowerCase()}?` : `${word.t}?`) : 'What should I learn next?'
     chips = [
-      { icon: <IconLayers />, label: word ? q : 'What next?', ask: q },
+      due ? { icon: <IconSpark />, label: `Refresh ${due} idea${due > 1 ? 's' : ''}`, ask: '__refresh' } : { icon: <IconLayers />, label: word ? q : 'What next?', ask: q },
       { icon: <IconHelp />, label: 'Quiz me', ask: 'Quiz me' },
     ]
   }
@@ -860,6 +901,20 @@ function JournalPanel() {
             {store.litCount()}/{LESSONS.length}
           </b>
           <span>Candles lit</span>
+        </div>
+        <div>
+          <b className="num">{store.streak().count}</b>
+          <span>Day streak</span>
+        </div>
+        <div>
+          <b className="num">
+            {store.memoryStats().strong}/{store.memoryStats().total}
+          </b>
+          <span>Ideas strong in memory</span>
+        </div>
+        <div>
+          <b className="num">{store.memoryStats().due}</b>
+          <span>Due for a refresh</span>
         </div>
       </div>
       <h3>Your trading journal</h3>

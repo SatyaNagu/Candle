@@ -34,6 +34,14 @@ Chapter 1 is open; every next chapter unlocks when the one before it reaches **7
 
 Every lesson has something to *do*: 32 interactive boards (build a candle, set a stop on a falling market, size a trade, spot a scam, race DCA against a lump sum…) and missions on the live market (buy a slice of Bitcoin, set a safety stop, diversify, write in your journal).
 
+**It helps you remember (spaced review)**
+
+Every idea you finish goes into a memory box and comes back as a quick, fresh question after 1 day, then 3, 7, 14 and 30 days. Get it right first time and it waits longer; miss it and it comes back tomorrow (and Wick re-teaches it). When ideas are due, the Learn screen shows **Refresh N ideas before you forget** and Wick offers a refresh chip; your You page shows how many ideas are strong in memory. Next to it sits your **daily streak** — days in a row you've learned something.
+
+**Tap any key word**
+
+Bold trading words in lessons and in Wick's answers are tappable: a small card shows what the word means, right where you're reading.
+
 **Chapter tests are real tasks, not just quizzes**
 
 At the end of each chapter a made-up market replays day by day and stops when it’s your move: drag a line to the floor, tap the candle with the most volume, size a position with the 2% rule, place stop-loss / take-profit / limit orders before a crash, dodge scam messages, write a journal line. You get a report card at the end.

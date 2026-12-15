@@ -4,7 +4,7 @@ import type { Store, Mood } from '../engine/store'
 import { GLOSSARY, type Word } from './glossary'
 import { CONCEPTS } from './concepts'
 import { checkClaims, soundsLikeCheck, verdictText } from './check'
-import { search, type Card } from './knowledge'
+import { cardsFor, search, type Card } from './knowledge'
 import { ASSETS, ASSET } from '../engine/assets'
 import { LESSONS, lessonById } from '../lessons'
 import { usd, pct, price } from '../engine/format'
@@ -40,8 +40,15 @@ function currentIdea(s: Store) {
   return CONCEPTS.find((c) => c.id === id) ?? CONCEPTS.find((c) => c.lesson === s.run!.id) ?? null
 }
 
+/** What you were just talking about, so follow-ups like "tell me more" and "why?" make sense. */
+let topic: { lesson?: string; concept?: string; shown: string[] } | null = null
+function setTopic(lesson?: string, concept?: string, cardId?: string) {
+  topic = { lesson, concept: concept ?? CONCEPTS.find((c) => c.lesson === lesson)?.id, shown: cardId ? [cardId] : [] }
+}
+
 /** Turns the best card into Wick's answer. */
 function replyFor(card: Card, s: Store, q: string): Reply {
+  setTopic(card.lesson, card.kind === 'idea' ? card.id.slice(5).split(':')[0] : undefined, card.id)
   const link = card.lesson && card.lesson !== s.run?.id ? lessonLink(card.lesson) : undefined
   if (card.kind === 'word' && card.word) return { text: card.word.d, links: link, mood: 'happy', pic: picFor(card.word) }
   if (card.kind === 'idea') {
@@ -168,6 +175,7 @@ export function answer(s: Store, raw: string): Reply {
     const v = checkClaims(q)
     if (v) {
       const sd = v.some((x) => /\*\*(buy|sell)\*\*/.test(x.say))
+      if (sd) setTopic('b4', 'supply-demand')
       return {
         text: verdictText(v),
         mood: v.every((x) => x.ok) ? 'excited' : 'thinking',
@@ -186,7 +194,19 @@ export function answer(s: Store, raw: string): Reply {
       pic: { id: 'scene:supply-demand', caption: 'Buyers outbid · sellers undercut' },
     }
   // "I don't get it" — say the idea you're on a different way.
-  const here = currentIdea(s)
+  const here = currentIdea(s) ?? (topic?.concept ? (CONCEPTS.find((c) => c.id === topic!.concept) ?? null) : null)
+  // Follow-ups about what we were just discussing.
+  if (topic && /^(tell me more|go on|continue|keep going|what else|more please|and then|say more|anything else)\b|^more$/.test(q)) {
+    const t = topic
+    const next = t.lesson ? cardsFor(t.lesson).find((c) => !t.shown.includes(c.id)) : undefined
+    if (next) {
+      t.shown.push(next.id)
+      return { text: `More about “${next.title}”: ${next.text}`, mood: 'happy', links: next.lesson && next.lesson !== s.run?.id ? lessonLink(next.lesson) : undefined }
+    }
+    if (t.lesson) return { text: 'That’s everything I know about this one! The lesson has the hands-on part.', links: lessonLink(t.lesson), mood: 'happy' }
+  }
+  if (here && !s.run && /^(why|but why|how come|why is that|why does that happen|why does it)$/.test(q))
+    return { text: `Because… ${here.retell}`, mood: 'happy', pic: SCENE_IDS.has(here.id) ? { id: `scene:${here.id}`, caption: here.name } : undefined }
   if (here && /(don'?t (get|understand)|not sure i (get|understand)|confus|explain (it )?(again|differently|simpler|another way)|another way|simpler|what do you mean|i'?m lost|huh\b|example|for instance|like what)/.test(q))
     return {
       text: /example|instance|like what/.test(q) ? `Here’s an example: ${here.retell}` : `Let me say it another way. ${here.retell}`,
