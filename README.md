@@ -115,3 +115,21 @@ Most lessons have a hands-on step. A board sits on a glowing card with a big tit
 <img src="docs/board.png" alt="The board Buyers vs sellers: a seesaw with two buyers and two sellers, a price line, Buyers and Sellers sliders, and the goal Push the price up 20 percent, then down" />
 
 Other lessons send you on a **mission** in the live market instead: buy a slice of Bitcoin, set a safety stop, spread your money out, write in your journal. The Trade tab shows a green dot when a mission is waiting.
+
+## Wick, your tutor
+
+Wick chats like a messenger: his bubbles on the left, yours in lavender on the right, with pictures inside his answers. A 3D pie for "what is a stock?", the coin itself for Bitcoin, a seesaw for supply and demand.
+
+<img src="docs/wick.png" alt="Wick's chat: the question so more buyers than sellers pushes the price up, right? and Wick's answer Yes, that's right, with a picture of three buyers outweighing one seller on a seesaw" />
+
+- **He checks what you think.** Say "so buyers push the price up and sellers push it down, right?" and he tells you which parts are right, fixes the rest, and spots slips like "buy" where you meant "sell".
+- **He knows where you are.** Short questions are read in the light of the lesson you are on. "I don't get it" or "give me an example" gets the current idea explained another way.
+- **He knows the whole site.** Every lesson step, all 86 trading words, the 49 ideas with their second explanations, the practice market, and how Candle itself works.
+- **He forgives typos.** "candel" and "levrage" still land, and "share" means stock.
+- **He stays quiet instead of guessing** when a question has nothing to do with trading or the app.
+- **Two chips above the box** suggest what to ask next: on the Learn screen a word from your next lesson and **Quiz me**, in the Trade room **Explain the chart** and **What are fees?**
+- **He can read aloud** with the best voice your browser has.
+
+Wick is a built-in tutor, not an online service. He works offline and never sends your questions anywhere. `dev/brain-eval.ts` holds 120+ hand-written beginner questions plus one per trading word to measure his answers: currently 100%, with every nonsense question correctly left unanswered.
+
+**Tap any key word.** Bold trading words in lessons and in Wick's answers open a small card that says what the word means, right where you are reading.
