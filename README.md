@@ -42,3 +42,11 @@ You practise with $100 of pretend money on a live market that never touches real
 <img src="docs/home.png" alt="Candle's home screen: the next lesson Floors and ceilings with Wick on a candle, eight chapter cards with progress, Wick's chat on the right, and a strip of lit candles along the bottom" />
 
 </div>
+
+## Demo
+
+<div align="center">
+<img src="docs/demo.gif" alt="Starting a lesson, tapping Wick's scene of buyers and sellers on a seesaw, dragging the buyers slider until the price climbs, asking Wick a question and buying Bitcoin in the practice market" />
+</div>
+
+The same clip in better quality, as a video: [docs/demo.mp4](docs/demo.mp4). It shows a lesson scene, a hands-on board, a question for Wick and a first practice trade.
