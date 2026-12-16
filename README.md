@@ -160,3 +160,25 @@ Each chapter ends with a test made of real tasks, not just a quiz. A made-up mar
 <img src="docs/test.png" alt="The Charts chapter test: a made-up stock called Pixel Parks replaying day 26 of 66, and Wick asking which way the trend is, with three answers to pick from" />
 
 A test opens only when every lesson in its chapter is done.
+
+## It helps you remember
+
+**It remembers what you got wrong.** Every question, task and even your live trades are linked to an idea. Miss one and Wick:
+
+1. slips a **detour** into a lesson in your next chapter that explains the idea a different way, with a fresh question,
+2. asks about it again, in yet another form, in that chapter's test,
+3. keeps it on its worry list, and on your chart as a purple dot, until you get it right.
+
+**Spaced review.** Every idea you finish goes into a memory box and comes back as a quick, fresh question after 1 day, then 3, 7, 14 and 30 days. Get it right first time and it waits longer; miss it and it comes back tomorrow. When ideas are due, the home screen offers **Refresh N ideas before you forget**.
+
+<img src="docs/refresh.png" alt="A memory boost: Do you still remember? The stock pie scene on the left, and a fresh question on the right: a company is split into 100 shares, you own 5, how much of the company do you own?" />
+
+**Two-stage hints on every step.** The first reminds you of the idea in plain words. The second shows you on screen: a glowing ring on the right control, a ghost line where your stop should go, wrong answers crossed out, or the formula built step by step. Hints cost a few points, so your mastery stays honest.
+
+## Know vs Do
+
+Knowing is half the job. Tap your avatar in the top-right corner to see **Know** and **Do** side by side. Know is the lessons you have mastered. Do comes from your last practice buys: did you use a safety stop, risk about 2% or less, plan a target or write why, stay calm, and keep any one thing under 40% of your money?
+
+<img src="docs/you.png" alt="The You page: Know 42 percent, Do 50 percent, 23 of 56 candles lit, a day streak, ideas strong in memory, ideas due for a refresh, and the start of the trading journal" />
+
+The same page holds your **daily streak**, how many ideas are strong in memory, the name Wick calls you, your **trading journal**, and a chart of your $100 over time with the starting $100 as a dashed line. The little candle that makes the "l" of the logo fills with mint as you master the course.
