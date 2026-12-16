@@ -182,3 +182,27 @@ Knowing is half the job. Tap your avatar in the top-right corner to see **Know**
 <img src="docs/you.png" alt="The You page: Know 42 percent, Do 50 percent, 23 of 56 candles lit, a day streak, ideas strong in memory, ideas due for a refresh, and the start of the trading journal" />
 
 The same page holds your **daily streak**, how many ideas are strong in memory, the name Wick calls you, your **trading journal**, and a chart of your $100 over time with the starting $100 as a dashed line. The little candle that makes the "l" of the logo fills with mint as you master the course.
+
+## The course
+
+8 chapters and 56 lessons, unlocked in order. Chapter 1 is open from the start; each next chapter opens when the one before reaches **75% mastery**, and inside a chapter the lessons open one by one. Finished lessons always stay open for a retake. Answer options are shuffled every time a question appears.
+
+| Chapter | Lessons | What you learn |
+| --- | :---: | --- |
+| **1 · Basics** | 9 | What a stock is, what crypto is, why prices move, your first trade, profit and loss, bid, ask and fees, market hours |
+| **2 · Charts** | 8 | From lines to candles, wicks, trends, floors and ceilings, volume, moving averages, RSI |
+| **3 · Orders** | 5 | Market and limit orders, the safety stop, take-profit, the order book and slippage |
+| **4 · Risk** | 7 | Calm and stormy markets, the 2% rule, risk versus reward, spreading out, leverage, the math of losing |
+| **5 · Strategies** | 8 | A trading plan, buy and hold, dollar-cost averaging, trend following, swing trading, breakouts, the truth about day trading |
+| **6 · Stocks** | 6 | Earnings and news, the P/E ratio, dividends, index funds and ETFs, bulls, bears and big words |
+| **7 · Crypto** | 7 | Bitcoin and the halving, Ethereum and gas, stablecoins, wallets and seed phrases, market cap and meme coins, scams |
+| **8 · Mindset** | 6 | FOMO and FUD, revenge trading, keeping a journal, thinking for yourself, before real money, graduation day |
+
+Each chapter ends with its test. If you finish a chapter below 75%, the home screen shows a meter and points you to your weakest lesson to retake.
+
+### Facts used in the lessons
+
+Checked in December 2026: US stocks settle T+1; the main session is 9:30 AM to 4 PM ET and several exchanges now run 23-hour weekday sessions; the $25,000 "pattern day trader" rule was replaced in 2026 by intraday margin standards; Bitcoin's 2024 halving cut the block reward to 3.125 BTC (next around 2028); spot Bitcoin ETFs since January 2024 and Ether ETFs since July 2024; the GENIUS Act (July 2025) regulates US stablecoins; the FBI counted about $7.2 billion lost to crypto investment fraud in 2025. Practice prices start near late-2026 levels.
+
+> [!NOTE]
+> Candle is for learning. It is not financial advice, and the market inside it is made up.
