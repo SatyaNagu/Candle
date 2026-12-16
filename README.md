@@ -237,3 +237,31 @@ npm run preview
 | `→` | Next step |
 | `Space` | Pause or play the market |
 | `M` | Sound on or off |
+
+## How it is built
+
+| Part | Made with |
+| --- | --- |
+| Interface | React 19 and TypeScript, bundled by Vite |
+| Charts | Drawn by hand on a canvas, no chart library |
+| Scenes | SVG, built from a small kit of 3D-looking pieces |
+| Sound | The Web Audio API: every sound is made in code |
+| Read aloud | The browser's own speech voices |
+| Big icons | Microsoft's [Fluent 3D emoji](https://github.com/microsoft/fluentui-emoji) (MIT), plus coins, a pie and candlesticks drawn in code |
+| Type | Figtree for headings, Fraunces for prices and the market clock, bundled so it works offline |
+
+A few things worth knowing about how it works:
+
+- **The market is a simulation.** Each asset has its own mood and swing size, and the simulator moves prices minute by minute, opens and closes the stock market on real hours, and drops in news, earnings, dividends and gaps. Practice prices swing a little gentler than the real assets so they do not race by.
+- **The broker is pretend but strict.** Fees, spreads, fractional shares, limit orders, stops and take-profits all behave the way a real broker's would.
+- **Everything links to an idea.** Questions, board goals, test tasks and live trades all name one of the 49 ideas in the course, which is how misses turn into detours, test questions and purple dots on your chart.
+- **Wick's brain is a search, not a model.** A knowledge base is built from everything on the site. A question is matched against it with synonyms, typo fixes and the lesson you are on as a hint, and answers come with a picture where one helps. Checking your thinking uses rules for the ideas beginners mix up most.
+- **The scenes are code.** Every scene is put together from the same small kit of pieces (characters, coins, seesaws, shields, baskets), so all 49 share one look and every one reacts to a tap.
+- **One look, in one place.** Every colour lives in `src/theme.ts`: a navy night, one acid-lime colour for whatever is picked or next, lavender for you, mint for prices going up and rose for down.
+- **Saved in your browser.** Progress, your pocket, your journal and your settings are kept in local storage. Nothing is sent anywhere.
+
+### Checking it
+
+- `npm run build` type-checks everything and builds the site.
+- In the browser console, `import('/dev/brain-eval.ts').then((m) => m.run())` measures Wick's answers against the hand-written question set.
+- `import('/dev/scene-gallery.tsx').then((m) => m.show())` shows every scene at once.
