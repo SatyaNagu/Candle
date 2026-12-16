@@ -152,3 +152,11 @@ The **Trade** room is a live market with pretend prices: four made-up companies 
 Plan it unlocks after the 2% rule lesson. It is a plan-first way to trade: drag where you would be wrong (🛡) and where you would take profit (🎯) right on the chart, and red and green zones show the trade. Candle works out how much to buy so a wrong call only costs your chosen risk, 2% by default, shows the risk and the reward, and one press buys with both orders attached.
 
 <img src="docs/plan.png" alt="Plan it on RoboPals: a Take profit here line and a Wrong here line on the chart, the risk set to 2 percent, and the sentence If wrong you lose 1.78 dollars, if right you make 3.57, one to two" />
+
+## Chapter tests
+
+Each chapter ends with a test made of real tasks, not just a quiz. A made-up market replays day by day and stops when it is your move: say which way the trend runs, drag a line to the floor, tap the candle with the most volume, size a position with the 2% rule, place your orders before a crash, dodge scam messages, write a journal line. You get a report card at the end, and a trophy.
+
+<img src="docs/test.png" alt="The Charts chapter test: a made-up stock called Pixel Parks replaying day 26 of 66, and Wick asking which way the trend is, with three answers to pick from" />
+
+A test opens only when every lesson in its chapter is done.
