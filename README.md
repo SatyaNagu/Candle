@@ -107,3 +107,11 @@ All 49 ideas in the course have an illustrated scene, drawn in code from a small
     <td><img src="docs/scenes/s2.png" alt="Buy and hold: a snowball rolling down a long slope, labelled 5 years, 100 dollars to 140" /><br /><b>Buy and hold</b><br />The snowball grows the longer you wait.</td>
   </tr>
 </table>
+
+### Try it yourself: the boards
+
+Most lessons have a hands-on step. A board sits on a glowing card with a big title, the goal is pinned underneath, and it turns green when you have done it. Every one of the 32 boards has a live scene that follows what you do: the tug-of-war seesaw, a lever that crashes on liquidation, eggs that crack, a boat on a stormier sea, a thermometer for RSI, a vault that loses its peg, two lemonade shops with their P/E.
+
+<img src="docs/board.png" alt="The board Buyers vs sellers: a seesaw with two buyers and two sellers, a price line, Buyers and Sellers sliders, and the goal Push the price up 20 percent, then down" />
+
+Other lessons send you on a **mission** in the live market instead: buy a slice of Bitcoin, set a safety stop, spread your money out, write in your journal. The Trade tab shows a green dot when a mission is waiting.
