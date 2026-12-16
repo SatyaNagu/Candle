@@ -265,3 +265,36 @@ A few things worth knowing about how it works:
 - `npm run build` type-checks everything and builds the site.
 - In the browser console, `import('/dev/brain-eval.ts').then((m) => m.run())` measures Wick's answers against the hand-written question set.
 - `import('/dev/scene-gallery.tsx').then((m) => m.show())` shows every scene at once.
+
+## Project layout
+
+```text
+src/
+  App.tsx          the page: the two rooms, the panels, keys
+  engine/          market simulator, pretend broker, store (progress, missions, weak ideas, saving)
+  lessons/         the 8 chapters and lesson types
+  tests/           the chapter-test engine and the 8 test scenarios
+  brain/           Wick's word book, ideas with second explanations, offline answers, trade coaching
+  boards/          the 32 hands-on lesson boards
+  ui/              header, lesson stage, Wick's panel, your candles, hint overlay, rolling numbers
+    chart/         the hand-drawn chart
+    scenes/        the scene kit and all 49 idea scenes
+  fx/              sounds made in code, read-aloud voice, embers
+  theme.ts         every colour
+  look.css         the look
+public/icons/3d/   the Fluent 3D icons and their licence
+dev/
+  brain-eval.ts    the question set that measures Wick
+  scene-gallery.tsx  every scene on one page
+docs/              pictures and the demo used on this page
+```
+
+## Credits
+
+Designed and built by [**SatyaNagu**](https://github.com/SatyaNagu).
+
+The chapter and company icons are Microsoft's [Fluent 3D emoji](https://github.com/microsoft/fluentui-emoji), used under the MIT licence; their licence file sits beside them in `public/icons/3d`.
+
+## Licence
+
+Released under the [MIT Licence](LICENSE). You are free to use, change and share it, as long as the copyright notice stays with it.
