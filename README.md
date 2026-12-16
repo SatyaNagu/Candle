@@ -77,3 +77,33 @@ Everything runs on your own computer. No accounts, no sign-up, no internet neede
 - **Spaced review.** Finished ideas come back after 1, 3, 7, 14 and 30 days, so they stick.
 - **Know vs Do.** Candle measures what you know and how you actually trade, side by side.
 - **Two-stage hints on every step.** First a reminder in plain words, then the answer shown on screen.
+
+## A lesson
+
+Each lesson is a few short steps. Wick explains the idea on the right, in simple words with the key words coloured: buying and rising in green, selling and falling in red. The picture on the left is the idea itself, and it reacts when you tap it. A hint on the picture says what to tap.
+
+<img src="docs/lesson.png" alt="The lesson Floors and ceilings: a ball bouncing between a red ceiling line and a green floor line, Wick beside it, and the takeaway Floors catch falls, ceilings stop climbs. Wick's panel on the right shows two idea cards and a Show me an example button" />
+
+**Show me an example** gives a second, everyday explanation of the same idea. A **grown-up words** switch swaps the simple words for the real ones. A **← Journey** bar at the top lets you step out at any time and carry on later from the same step.
+
+### Every idea has its own scene
+
+All 49 ideas in the course have an illustrated scene, drawn in code from a small kit of 3D pieces. A few of them:
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/scenes/b2.png" alt="What is a stock: a pie with one slice lifted out, beside a bank building" /><br /><b>What is a stock?</b><br />A pie with your slice lifted out. Tap it to buy more slices.</td>
+    <td width="33%"><img src="docs/scenes/o2.png" alt="The safety stop: a shield catching a falling price line" /><br /><b>The safety stop</b><br />A shield catches the falling price. Drag it to move your stop.</td>
+    <td width="33%"><img src="docs/scenes/r4.png" alt="Eggs in different baskets: one egg in a basket, labelled All in one egg" /><br /><b>Eggs in different baskets</b><br />Add eggs to the basket and see what one crack costs you.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/scenes/r5.png" alt="Leverage: a seesaw with a box marked times two" /><br /><b>Leverage</b><br />A seesaw that tips harder with every box of borrowed money.</td>
+    <td><img src="docs/scenes/cr1.png" alt="Bitcoin and the halving: a gold coin labelled 2009, 50 BTC per block" /><br /><b>Bitcoin and the halving</b><br />Tap the coin and the reward halves, all the way to the 21 million cap.</td>
+    <td><img src="docs/scenes/cr4.png" alt="Wallets and seed phrases: a grid of words beside a padlock, labelled Kept secret, safe" /><br /><b>Wallets and seed phrases</b><br />Share the paper and see what happens to the lock.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/scenes/st2.png" alt="The P/E ratio: a stack of coins and a profit coin on a balance" /><br /><b>The P/E ratio</b><br />How many years of profit you pay for, on a balance.</td>
+    <td><img src="docs/scenes/t1.png" alt="FOMO: a crowd chasing a rocket up a price line, labelled Everyone is buying" /><br /><b>FOMO, fear and greed</b><br />Tap the crowd and watch them chase the rocket.</td>
+    <td><img src="docs/scenes/s2.png" alt="Buy and hold: a snowball rolling down a long slope, labelled 5 years, 100 dollars to 140" /><br /><b>Buy and hold</b><br />The snowball grows the longer you wait.</td>
+  </tr>
+</table>
