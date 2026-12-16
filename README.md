@@ -133,3 +133,16 @@ Wick chats like a messenger: his bubbles on the left, yours in lavender on the r
 Wick is a built-in tutor, not an online service. He works offline and never sends your questions anywhere. `dev/brain-eval.ts` holds 120+ hand-written beginner questions plus one per trading word to measure his answers: currently 100%, with every nonsense question correctly left unanswered.
 
 **Tap any key word.** Bold trading words in lessons and in Wick's answers open a small card that says what the word means, right where you are reading.
+
+## The practice market
+
+The **Trade** room is a live market with pretend prices: four made-up companies (PIE, SNAX, ROBO and ZAPP) and four coins (Bitcoin, Ethereum, Solana and a meme coin). You trade your $100 and nothing ever touches real money.
+
+<img src="docs/trade.png" alt="The Trade room: Bitcoin's chart with a take-profit line, the price you bought at and a safety stop, a row of eight assets along the top, the market clock with speed buttons, the order ticket with Buy and Sell, and Wick explaining what a candle is" />
+
+- **Time runs as fast as you like,** from paused to a week each second. It starts calm, at 10 minutes each second, and while you are in the Learn room it never runs faster than that.
+- **Stocks keep real market hours, crypto never sleeps,** and news, earnings, dividends and price gaps happen on their own.
+- **Numbers roll like an odometer.** Prices, your balance and percentages slide to each new value about every 1.6 seconds, with a soft green or red glow for the direction.
+- **Tools appear as you learn them.** Candles, volume, averages, RSI and floors come after their lessons, **At a price** (limit orders) after "Market vs limit orders".
+- **Drag the Stop and Profit handles** right on the chart after you buy.
+- **Wick comments on your trades** as you make them.
