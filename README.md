@@ -50,3 +50,30 @@ You practise with $100 of pretend money on a live market that never touches real
 </div>
 
 The same clip in better quality, as a video: [docs/demo.mp4](docs/demo.mp4). It shows a lesson scene, a hands-on board, a question for Wick and a first practice trade.
+
+## What it is
+
+Candle is a course and a practice market in one page. It teaches complete beginners how stocks and crypto work, how to read a chart, and how to trade without losing their shirt, in words a five-year-old would follow.
+
+There are two rooms and one switch at the top: **Learn** and **Trade**.
+
+- **Learn** is where Candle opens. Your path through 8 chapters, one clear next step, and a lesson screen where every idea has its own picture you can tap.
+- **Trade** is the practice room. A live market of four made-up companies and four coins, $100 of pretend money, and Wick watching your trades.
+
+**Wick** sits on the right the whole time. He teaches each lesson, answers your questions and checks your thinking. **Your candles** run along the bottom: every lesson is a candle that fills as you master it and lights when it is done.
+
+Everything runs on your own computer. No accounts, no sign-up, no internet needed after the first install, and never any real money.
+
+## What's inside
+
+- **56 lessons in 8 chapters,** unlocked in order: Basics, Charts, Orders, Risk, Strategies, Stocks, Crypto and Mindset.
+- **A 3D scene for every idea.** 49 illustrated scenes, each one tappable, with Wick standing in it and a one-line takeaway.
+- **32 hands-on boards.** Build a candle, set a stop on a falling market, size a trade, spot a scam, race DCA against a lump sum.
+- **Wick, a tutor that works offline.** He explains, gives examples, quizzes you, and tells you which part of your idea is right and which is not.
+- **A live practice market.** Real market hours for stocks, crypto that never sleeps, news, earnings, dividends and price gaps that happen on their own.
+- **Plan it.** Drag where you would be wrong and where you would take profit, and Candle works out how much to buy so a wrong call costs only 2%.
+- **Chapter tests that are real tasks.** A made-up market replays day by day and stops when it is your move.
+- **It remembers what you got wrong.** A missed idea comes back explained a different way, asked again in the test, and kept on your worry list until you get it.
+- **Spaced review.** Finished ideas come back after 1, 3, 7, 14 and 30 days, so they stick.
+- **Know vs Do.** Candle measures what you know and how you actually trade, side by side.
+- **Two-stage hints on every step.** First a reminder in plain words, then the answer shown on screen.
