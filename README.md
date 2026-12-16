@@ -206,3 +206,34 @@ Checked in December 2026: US stocks settle T+1; the main session is 9:30 AM to 4
 
 > [!NOTE]
 > Candle is for learning. It is not financial advice, and the market inside it is made up.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+git clone https://github.com/SatyaNagu/Candle.git
+cd Candle
+npm install
+npm run dev
+```
+
+Candle opens in your browser at `http://localhost:5181`. Your progress is saved in that browser's local storage, so it is there next time.
+
+```bash
+# Check the types and build a static copy into dist/
+npm run build
+
+# Serve that copy to check it
+npm run preview
+```
+
+`dist/` is a plain static site, so it can be hosted anywhere that serves files.
+
+### Keys
+
+| Key | What it does |
+| --- | --- |
+| `→` | Next step |
+| `Space` | Pause or play the market |
+| `M` | Sound on or off |
