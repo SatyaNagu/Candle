@@ -3,6 +3,27 @@
   "private": true,
   "version": "0.1.0",
   "description": "Learn to trade stocks and crypto one candle at a time, with a flame teacher and $100 of pretend money.",
+  "license": "MIT",
+  "author": "SatyaNagu",
+  "homepage": "https://github.com/SatyaNagu/Candle#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SatyaNagu/Candle.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SatyaNagu/Candle/issues"
+  },
+  "keywords": [
+    "trading",
+    "stocks",
+    "crypto",
+    "education",
+    "learn-to-trade",
+    "paper-trading",
+    "react",
+    "typescript",
+    "vite"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite --open",
